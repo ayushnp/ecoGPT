@@ -1,0 +1,4320 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ecoGPT — Local AI Proxy &amp; Telemetry</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="shortcut icon" href="/favicon.ico">
+<style>
+/* ============================================================
+   ecoGPT — Layered Tonal Design System (Dark-First + Light Theme)
+   ============================================================ */
+:root {
+  /* ---- Dark: deep violet on charcoal ---- */
+  --bg-canvas: #141317;
+  --bg-sidebar: #111013;
+  --bg-topbar: #111013;
+  --bg-surface: rgba(19, 18, 22, 0.90);     /* inner cards */
+  --bg-elevated: rgba(255, 255, 255, 0.05);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-active: rgba(169, 139, 245, 0.14);
+  --pill-bg: #a98bf5;
+  --pill-fg: #141317;
+  --bg-input: rgba(19, 18, 22, 0.90);
+  --bg-track: #2a2830;
+
+  --panel-bg: rgba(32, 30, 38, 0.65);       /* frosted section panels */
+  --panel-border: rgba(255, 255, 255, 0.06);
+  --panel-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+  --seg-bg: rgba(19, 18, 22, 0.90);
+
+  --shape-a: #5a4a8a;
+  --shape-b: #6b5aa0;
+
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  --text-primary: #ffffff;
+  --text-secondary: #b5b2bc;
+  --text-muted: #8e8b96;
+  --text-inv: #141317;
+
+  --accent: #a98bf5;
+  --accent-hover: #bda4f8;
+  --accent-dim: rgba(169, 139, 245, 0.16);
+  --accent-2: #f06ba8;
+  --progress-from: #9b7bf0;
+  --progress-to: #f06ba8;
+  --progress-proj: #7a3e5e;
+  --blue: #58a6ff;
+  --blue-dim: rgba(88, 166, 255, 0.14);
+  --purple: #bc8cff;
+  --purple-dim: rgba(188, 140, 255, 0.14);
+  --amber: #e3a024;
+  --amber-dim: rgba(227, 160, 36, 0.14);
+  --green: #3fb950;
+  --green-dim: rgba(63, 185, 80, 0.14);
+  --green-deep: #1d4428;
+  --red: #f85149;
+  --red-dim: rgba(248, 81, 73, 0.14);
+  --focus: #a98bf5;
+
+  --font-sans: "Noto Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, ui-monospace, monospace;
+
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-card: 14px;
+  --r-pill: 999px;
+
+  --t-fast: 140ms ease;
+  --t-bar: 360ms ease;
+  --sidebar-w: 244px;
+}
+
+[data-theme="light"] {
+  /* ---- Light: pink shapes on soft gray, deep purple accents ---- */
+  --bg-canvas: #f3f3f4;
+  --bg-sidebar: #ffffff;
+  --bg-topbar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f4f3f6;
+  --bg-hover: #eeedf1;
+  --bg-active: rgba(75, 42, 140, 0.09);
+  --pill-bg: #4b2a8c;
+  --pill-fg: #ffffff;
+  --bg-input: #ffffff;
+  --bg-track: #eeedf0;
+
+  --panel-bg: rgba(250, 250, 251, 0.70);
+  --panel-border: rgba(0, 0, 0, 0.04);
+  --panel-shadow: 0 8px 30px rgba(40, 20, 70, 0.05);
+  --seg-bg: #f4f3f6;
+
+  --shape-a: #ee8fc0;
+  --shape-b: #f2a0c9;
+
+  --border-subtle: #e7e5ea;
+  --border-default: #d9d6de;
+  --border-strong: #b9b5c2;
+
+  --text-primary: #1a1920;
+  --text-secondary: #4a4852;
+  --text-muted: #7c7985;
+  --text-inv: #ffffff;
+
+  --accent: #4b2a8c;
+  --accent-hover: #503291;
+  --accent-dim: rgba(75, 42, 140, 0.10);
+  --accent-2: #e8358f;
+  --progress-from: #503291;
+  --progress-to: #e8358f;
+  --progress-proj: #f7b5d3;
+  --blue: #2563eb;
+  --blue-dim: rgba(37, 99, 235, 0.10);
+  --purple: #7c3aed;
+  --purple-dim: rgba(124, 58, 237, 0.10);
+  --amber: #d97706;
+  --amber-dim: rgba(217, 119, 6, 0.11);
+  --green: #1e9e5a;
+  --green-dim: rgba(30, 158, 90, 0.12);
+  --green-deep: #bbf7d0;
+  --red: #dc2626;
+  --red-dim: rgba(220, 38, 38, 0.10);
+  --focus: #4b2a8c;
+}
+
+/* ---------------- Background geometric shapes ---------------- */
+.bg-shapes {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bg-shapes i {
+  position: absolute;
+  display: block;
+  border-radius: 32px;
+  background: var(--shape-a);
+}
+.bg-shapes .s1 { width: 340px; height: 200px; top: -60px;  left: 30%;   transform: rotate(-8deg) skewX(-22deg); }
+.bg-shapes .s2 { width: 260px; height: 260px; top: 34%;   left: calc(var(--sidebar-w) - 150px); transform: rotate(45deg); background: var(--shape-b); }
+.bg-shapes .s3 { width: 320px; height: 240px; top: 18%;   right: -90px; transform: rotate(38deg); }
+.bg-shapes .s4 { width: 300px; height: 300px; bottom: -120px; right: 22%; transform: rotate(45deg); background: var(--shape-b); }
+.bg-shapes .s5 { width: 360px; height: 180px; bottom: 6%; left: calc(var(--sidebar-w) + 8%); transform: rotate(-32deg) skewX(18deg); }
+.app-shell { position: relative; z-index: 1; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font: 13.5px/1.55 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 5px;
+  border-radius: var(--r-xs);
+  color: var(--text-primary);
+}
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------------- App Shell ---------------- */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  transition: transform 200ms ease;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.brand-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  background: var(--accent-dim);
+  border: 1px solid rgba(60, 255, 208, 0.32);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 2px;
+}
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.brand-title {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.brand-badge {
+  font: 600 10px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 3px 6px;
+  border-radius: var(--r-pill);
+}
+
+.nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 10px;
+}
+.nav-section {
+  margin-bottom: 18px;
+}
+.nav-section-label {
+  font: 600 10.5px/1.2 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 0 10px 6px;
+}
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  margin-bottom: 2px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 13px/1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: none;
+}
+.nav-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+.nav-item.active {
+  background: var(--bg-active);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.nav-item svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.nav-item .nav-pill {
+  margin-left: auto;
+  font: 500 10.5px/1 var(--font-mono);
+  padding: 2px 6px;
+  border-radius: var(--r-pill);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+.nav-item.active .nav-pill {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: transparent;
+}
+/* The chat entry is a link, not a view switch: same look, real navigation. */
+a.nav-item.nav-link {
+  text-decoration: none;
+}
+a.nav-item.nav-link:hover {
+  text-decoration: none;
+}
+
+.sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.status-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 9px 10px;
+  font-size: 11.5px;
+}
+.status-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px var(--green-dim);
+  flex-shrink: 0;
+}
+.status-dot.down {
+  background: var(--red);
+  box-shadow: 0 0 0 3px var(--red-dim);
+}
+.status-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  overflow: hidden;
+}
+.status-meta span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.theme-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font: 500 12px/1.2 var(--font-sans);
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.theme-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+.kbd {
+  font: 500 10px/1 var(--font-mono);
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-muted);
+}
+
+/* ---------------- Main Workspace ---------------- */
+.main-wrap {
+  flex: 1;
+  margin-left: var(--sidebar-w);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 54px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mobile-menu-btn {
+  display: none;
+  padding: 6px 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-sm);
+  color: var(--text-primary);
+}
+.page-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+  white-space: nowrap;
+}
+.page-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.content {
+  padding: 22px 24px 64px;
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+}
+.content.trace-mode {
+  max-width: none;
+  padding: 16px 20px 24px;
+}
+
+.view { display: none; }
+.view.active { display: block; }
+
+/* ---------------- Buttons & Controls ---------------- */
+button.btn, .btnrow button, .card button:not(.nav-item):not(.tab-btn):not(.theme-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-sm);
+  padding: 6px 13px;
+  font: 500 12.5px/1.3 var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+  box-shadow: none;
+}
+button.btn:hover, .btnrow button:hover, .card button:not(.nav-item):not(.tab-btn):not(.theme-btn):hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+button.btn:active, .btnrow button:active {
+  transform: translateY(0.5px);
+}
+button.primary {
+  background: var(--accent) !important;
+  color: var(--text-inv) !important;
+  border-color: transparent !important;
+  font-weight: 600 !important;
+}
+button.primary:hover {
+  background: var(--accent-hover) !important;
+  color: var(--text-inv) !important;
+  border-color: transparent !important;
+}
+button.danger {
+  background: transparent !important;
+  color: var(--red) !important;
+  border-color: rgba(248, 81, 73, 0.35) !important;
+}
+button.danger:hover {
+  background: var(--red-dim) !important;
+  border-color: var(--red) !important;
+  color: var(--red) !important;
+}
+button.sm, td button, .providerrow button {
+  padding: 4px 9px !important;
+  font-size: 11.5px !important;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+input[type="text"], input[type="number"], input[type="password"], input[type="search"], select, textarea {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  font: 13px/1.4 var(--font-sans);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  width: 100%;
+}
+input:hover, select:hover, textarea:hover {
+  border-color: var(--border-strong);
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-dim);
+  outline: none;
+}
+input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+textarea { resize: vertical; }
+
+.muted { color: var(--text-secondary); }
+.dim { color: var(--text-muted); }
+.ok { color: var(--green); }
+.bad { color: var(--red); }
+.warn { color: var(--amber); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.feedback { font-size: 12px; font-weight: 500; }
+.feedback.ok { color: var(--green); }
+.feedback.bad { color: var(--red); }
+
+/* ---------------- Cards & Section Headers ---------------- */
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.card-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.card-desc {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.btnrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0 0;
+  flex-wrap: wrap;
+}
+.btnrow.wrap { flex-wrap: wrap; gap: 10px; }
+.btnrow label {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 140px;
+}
+
+/* ---------------- KPI Strips (Balanced 4 + 5 / 2-Row Layout) ---------------- */
+.kpi-section-label {
+  font: 600 11px/1.2 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin: 0 0 8px;
+}
+/* Demo mode: remove this rule to bring hidden nav entries back. */
+.demo-hidden { display: none !important; }
+.kpi-grid-primary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.kpi-grid-secondary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+@media (max-width: 1120px) {
+  .kpi-grid-secondary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .kpi-grid-primary, .kpi-grid-secondary { grid-template-columns: 1fr; }
+}
+
+.chip {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color var(--t-fast);
+}
+.chip:hover { border-color: var(--border-default); }
+.chip .label {
+  font: 500 11px/1.3 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.chip .value {
+  font: 600 21px/1.2 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+  color: var(--text-primary);
+}
+.chip .sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+.chip.green { border-left: 2px solid var(--green); }
+.chip.green .value { color: var(--green); }
+.chip.blue { border-left: 2px solid var(--blue); }
+.chip.blue .value { color: var(--blue); }
+.chip.accent { border-left: 2px solid var(--accent); }
+.chip.accent .value { color: var(--accent); }
+
+/* ---------------- Coverage Notice Banner ---------------- */
+.coverage-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--r-md);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.coverage-banner:empty { display: none; }
+
+/* ---------------- 2x2 Charts Grid ---------------- */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+@media (max-width: 960px) {
+  .charts { grid-template-columns: 1fr; }
+}
+.chart-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  padding: 15px 17px;
+}
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.chart-card h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.chart-head select {
+  width: auto;
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+.legend span.dot-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend span.dot-leg::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.legend .s0::before { background: var(--blue); }
+.legend .s1::before { background: var(--green); }
+.legend .s-max::before { background: var(--green-deep); }
+
+/* ---------------- Tables ---------------- */
+.tablescroll {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+}
+th {
+  text-align: left;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font: 600 10.5px/1.3 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--bg-hover); }
+th.num, td.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+tr.overridden td { background: var(--amber-dim); }
+.empty-row td {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 22px 12px;
+  font-size: 12.5px;
+}
+.clickable-row { cursor: pointer; }
+
+/* ---------------- Ranked Energy Bars ---------------- */
+.hbar { margin: 8px 0; }
+.hbar .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.hbar .row .name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hbar .row .val {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.hbar .track {
+  position: relative;
+  height: 8px;
+  background: var(--bg-track);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.hbar .track .fill {
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  background: var(--accent);
+  opacity: 0.7;
+  border-radius: var(--r-pill);
+}
+.hbar .track .whisk {
+  position: absolute;
+  top: 30%; height: 40%;
+  background: var(--text-primary);
+  border-radius: 2px;
+}
+
+/* ---------------- Tags & Pills ---------------- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-xs);
+  padding: 1px 6px;
+  font: 600 10px/1.4 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+}
+.tag.warn { border-color: rgba(227, 160, 36, 0.35); color: var(--amber); background: var(--amber-dim); }
+.tag.bad { border-color: rgba(248, 81, 73, 0.35); color: var(--red); background: var(--red-dim); }
+.tag.ok { border-color: rgba(63, 185, 80, 0.35); color: var(--green); background: var(--green-dim); }
+.tag.blue { border-color: rgba(88, 166, 255, 0.35); color: var(--blue); background: var(--blue-dim); }
+.tag.purple { border-color: rgba(188, 140, 255, 0.35); color: var(--purple); background: var(--purple-dim); }
+
+/* ============================================================
+   DEEPSEEK HARNESS-STYLE LIVE TRACE / TRAJECTORY VIEW
+   ============================================================ */
+.harness-shell {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 102px);
+}
+
+/* Harness Top Header */
+.harness-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  flex-wrap: wrap;
+}
+.harness-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.harness-session-title {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+.harness-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+}
+.harness-live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 11px/1 var(--font-mono);
+  color: var(--green);
+}
+.harness-live-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* Harness Sub-toolbar (Mode pills + Search) */
+.harness-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  flex-wrap: wrap;
+}
+.harness-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.harness-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 12px/1.2 var(--font-sans);
+  cursor: pointer;
+}
+.harness-pill:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.harness-pill.active {
+  background: var(--bg-elevated);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+.harness-search {
+  position: relative;
+  width: 250px;
+  max-width: 100%;
+}
+.harness-search input {
+  padding: 5px 10px 5px 28px;
+  font-size: 12px;
+  background: var(--bg-input);
+}
+.harness-search svg {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 13px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* Multi-Lane Swimlane Timeline (Input / Router / Model / Tools) */
+.swimlane-panel {
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+.swimlane-grid {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  row-gap: 4px;
+  column-gap: 10px;
+  align-items: center;
+}
+.swim-label {
+  font: 500 10.5px/1 var(--font-mono);
+  color: var(--text-muted);
+  text-align: right;
+  user-select: none;
+}
+.swim-track {
+  position: relative;
+  height: 14px;
+  background: var(--bg-surface);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+.swim-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--blue);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.swim-block {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 2px;
+  min-width: 4px;
+  cursor: pointer;
+  opacity: 0.88;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.swim-block:hover, .swim-block.sel {
+  opacity: 1;
+  outline: 1.5px solid var(--text-primary);
+  z-index: 2;
+}
+.swim-block.lane-input { background: var(--accent); }
+.swim-block.lane-router { background: var(--amber); }
+.swim-block.lane-model { background: var(--purple); }
+.swim-block.lane-tools { background: var(--green); }
+.swim-block.lane-error { background: var(--red); }
+
+.swimlane-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-left: 72px;
+  font: 11px/1.2 var(--font-mono);
+  color: var(--text-muted);
+}
+
+/* 3-Column Harness Workspace: Sessions Rail | Event Stream | Forensics Drawer */
+.harness-body {
+  display: grid;
+  grid-template-columns: var(--col-sessions, 240px) minmax(0, 1fr) var(--col-inspector, 360px);
+  flex: 1;
+  min-height: 520px;
+  position: relative;
+}
+.col-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  margin-left: -4px;
+  cursor: col-resize;
+  z-index: 5;
+  touch-action: none;
+}
+.col-resizer::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: transparent;
+  transition: background .15s, width .15s;
+}
+.col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent, #4f8cff); width: 2px; left: 3px; }
+#col-resizer-sessions { left: var(--col-sessions, 240px); }
+#col-resizer-inspector { left: auto; right: var(--col-inspector, 360px); margin-left: 0; margin-right: -4px; }
+body.col-resizing { cursor: col-resize; user-select: none; }
+@media (max-width: 1220px) {
+  .harness-body { grid-template-columns: var(--col-sessions, 210px) minmax(0, 1fr); }
+  .harness-inspector { grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--border-subtle); }
+  #col-resizer-inspector { display: none; }
+}
+@media (max-width: 820px) {
+  .col-resizer { display: none; }
+  .harness-body { grid-template-columns: 1fr; }
+  .harness-sessions { border-right: none; border-bottom: 1px solid var(--border-subtle); max-height: 220px; }
+}
+
+.harness-sessions {
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  overflow-y: auto;
+  max-height: 68vh;
+  padding: 10px;
+}
+.harness-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 10.5px/1.2 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 4px 6px 8px;
+}
+.tcard {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.tcard:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-default);
+}
+.tcard.sel {
+  border-color: var(--accent);
+  background: var(--bg-active);
+}
+.tcard .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font: 600 11.5px/1.3 var(--font-mono);
+  color: var(--text-primary);
+}
+.tcard .meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+/* Chronological Trajectory Stream (DeepSeek Harness Rows) */
+.harness-stream {
+  overflow-y: auto;
+  max-height: 68vh;
+  background: var(--bg-surface);
+}
+.stream-row {
+  display: grid;
+  grid-template-columns: 24px 86px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background 110ms ease;
+  position: relative;
+}
+.stream-row:hover { background: var(--bg-hover); }
+.stream-row.sel {
+  background: var(--bg-active);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.stream-rail {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stream-rail::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  bottom: -9px;
+  width: 1px;
+  background: var(--border-default);
+}
+.stream-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  position: relative;
+  z-index: 1;
+}
+.stream-row.sel .stream-dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.stream-row.has-error .stream-dot { background: var(--red); }
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font: 700 10px/1.3 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.role-assistant { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(188, 140, 255, 0.28); }
+.role-router { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(227, 160, 36, 0.28); }
+.role-compress { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(88, 166, 255, 0.28); }
+.role-upstream { background: var(--green-dim); color: var(--green); border: 1px solid rgba(63, 185, 80, 0.28); }
+.role-error { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248, 81, 73, 0.28); }
+
+.stream-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stream-model {
+  font-weight: 600;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+.stream-arrow { color: var(--text-muted); font-family: var(--font-mono); flex-shrink: 0; }
+.stream-preview {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stream-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 11px/1 var(--font-mono);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.tok-chips { display: inline-flex; gap: 4px; }
+.tok-chip {
+  font: 600 10.5px/1 var(--font-mono);
+  padding: 3px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+.tok-chip b { color: var(--text-primary); font-weight: 600; }
+.tok-chip.in  { border-color: color-mix(in srgb, #4f8cff 45%, transparent); }
+.tok-chip.out { border-color: color-mix(in srgb, #2fb67c 45%, transparent); }
+.tok-chip.cr  { border-color: color-mix(in srgb, #a77bf3 45%, transparent); }
+.tok-chip.cw  { border-color: color-mix(in srgb, #e5a23c 45%, transparent); }
+
+/* Right Forensics Drawer */
+.harness-inspector {
+  border-left: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  overflow-y: auto;
+  max-height: 68vh;
+  padding: 14px 16px;
+}
+.kv-grid {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 6px 10px;
+  font-size: 12px;
+  margin: 0 0 14px;
+}
+.kv-grid dt {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.kv-grid dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.wf-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.wf-title {
+  font: 600 10.5px/1.2 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.tracebar-row {
+  display: grid;
+  grid-template-columns: 84px 1fr 56px;
+  gap: 8px;
+  align-items: center;
+  font: 11px/1.3 var(--font-mono);
+  margin: 5px 0;
+}
+.tracebar-label {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tracebar-track {
+  position: relative;
+  height: 10px;
+  background: var(--bg-track);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.tracebar-fill {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border-radius: 2px;
+  min-width: 3px;
+}
+.tracebar-dur {
+  text-align: right;
+  color: var(--text-muted);
+  font-size: 10.5px;
+}
+.wf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+.wf-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.wf-legend span::before { content: ""; width: 7px; height: 7px; border-radius: 2px; }
+.wf-legend .l-request::before { background: var(--blue); }
+.wf-legend .l-compression::before { background: var(--purple); }
+.wf-legend .l-router::before { background: var(--amber); }
+.wf-legend .l-upstream::before { background: var(--green); }
+.wf-legend .l-error::before { background: var(--red); }
+
+.blk {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  margin-bottom: 10px;
+  background: var(--bg-surface);
+}
+.blk > summary {
+  cursor: pointer;
+  padding: 8px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.blk > summary::marker { color: var(--accent); }
+.blk > .body {
+  padding: 4px 11px 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.probrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  margin: 5px 0;
+}
+.probrow b {
+  min-width: 84px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.prob-track {
+  flex: 1;
+  height: 8px;
+  background: var(--bg-track);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.prob-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: var(--r-pill);
+}
+
+/* ============================================================
+   SETTINGS LAYOUTS (2-Column Grids & Clean Cards)
+   ============================================================ */
+.setupgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 920px) { .setupgrid { grid-template-columns: 1fr; } }
+
+.setupcard {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 16px;
+  background: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.setupcard h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.setupcard-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.providerrow {
+  display: grid;
+  grid-template-columns: 150px 1fr 1fr 68px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+@media (max-width: 760px) {
+  .providerrow { grid-template-columns: 1fr; }
+}
+
+.schema-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+}
+@media (max-width: 820px) { .schema-grid { grid-template-columns: 1fr; } }
+
+.te-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex: none; }
+.te-switch input { opacity: 0; width: 0; height: 0; }
+.te-switch .track {
+  position: absolute; inset: 0; border-radius: 12px; cursor: pointer;
+  background: var(--border-default); transition: background var(--t-fast);
+}
+.te-switch .track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: #fff; transition: transform var(--t-fast);
+}
+.te-switch input:checked + .track { background: var(--green); }
+.te-switch input:checked + .track::after { transform: translateX(20px); }
+.te-switch input:disabled + .track { opacity: .5; cursor: progress; }
+.te-group { margin: 18px 0 8px; font: 600 12px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.te-group:first-child { margin-top: 0; }
+.te-own { font-size: 10.5px; color: var(--accent); margin-left: 6px; font-weight: 500; }
+.te-reset { font-size: 11px; margin-left: 8px; cursor: pointer; background: none; border: 0; color: var(--text-muted); text-decoration: underline; padding: 0; }
+.te-field-dirty input, .te-field-dirty select { border-color: var(--accent); }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.field.full-span { grid-column: 1 / -1; }
+.field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.field .help {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+}
+.checkbox-row input[type="checkbox"] { margin-top: 2px; flex-shrink: 0; }
+.checkbox-row .cb-copy { display: flex; flex-direction: column; gap: 2px; }
+
+details.adv {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  margin-top: 14px;
+  background: var(--bg-elevated);
+}
+details.adv summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font: 600 11.5px/1.5 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+details.adv summary::marker { color: var(--accent); }
+
+/* Per-model Green Profile Cards */
+.card-inlist {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--bg-elevated);
+}
+.card-inlist summary {
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.gm-grid label {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.progress {
+  height: 7px;
+  background: var(--bg-track);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  margin: 8px 0 4px;
+}
+.progress .bar {
+  height: 100%;
+  background: var(--green);
+  transition: width var(--t-bar);
+}
+
+.info-callout {
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+
+/* ============================================================
+   Frosted glass over geometric shapes (layered on top of base)
+   ============================================================ */
+body { background: var(--bg-canvas); font-size: 14px; }
+.topbar { background: var(--bg-topbar); }              /* solid, not translucent */
+.main-wrap { position: relative; z-index: 1; }
+.content { max-width: 1400px; }
+
+/* Section panels: frosted glass */
+.card, .coverage-banner {
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: blur(40px) saturate(120%);
+  backdrop-filter: blur(40px) saturate(120%);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--panel-shadow);
+  padding: 28px;
+  margin-bottom: 20px;
+}
+.coverage-banner { padding: 12px 18px; border-left: 1px solid var(--panel-border); }
+.card-header { margin-bottom: 18px; }
+.card-title { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+.card-desc  { font-size: 13.5px; color: var(--text-secondary); margin-top: 4px; }
+
+/* Inner cards: more opaque, nested in panels */
+.chip, .chart-card, .status-card, .tcard, .card-inlist, .tablescroll {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-card);
+}
+.chart-card { padding: 20px 22px; }
+.chart-card h3 { font-size: 18px; font-weight: 600; }
+.charts { gap: 20px; margin-bottom: 20px; }
+.chip { padding: 16px 18px; }
+.chip .label {
+  font: 600 12.5px/1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+.chip .value { font: 700 23px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
+.chip .sub { font-size: 11px; color: var(--text-muted); }
+.chip.green, .chip.blue, .chip.accent { border-left: 1px solid var(--border-subtle); }
+.chip.green .value, .chip.blue .value, .chip.accent .value { color: var(--text-primary); }
+.chip.accent .value { color: var(--accent); }
+.kpi-section-label { font-family: var(--font-sans); font-weight: 600; letter-spacing: 0.06em; }
+
+/* Tables sit on inner-card surface */
+th { background: transparent; font-family: var(--font-sans); font-size: 11.5px; }
+tbody tr:hover td { background: var(--bg-hover); }
+
+/* Pills: buttons, selects, inputs */
+button.btn, .btnrow button, .card button:not(.nav-item):not(.tab-btn):not(.theme-btn),
+.theme-btn {
+  border-radius: var(--r-pill);
+  background: transparent;
+  border: 1px solid var(--border-default);
+  font-weight: 600;
+  padding: 7px 16px;
+}
+button.sm, td button, .providerrow button { padding: 4px 12px !important; }
+button.primary {
+  background: var(--pill-bg) !important;
+  color: var(--pill-fg) !important;
+}
+button.primary:hover { background: var(--pill-bg) !important; filter: brightness(1.08); color: var(--pill-fg) !important; }
+input[type="text"], input[type="number"], input[type="password"], input[type="search"], select, textarea {
+  background: var(--bg-input);
+  border-radius: 12px;
+}
+select {
+  -webkit-appearance: none; appearance: none;
+  padding-right: 28px; font-weight: 600; border-radius: var(--r-pill);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none' stroke='%238e8b96' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M1 1l4 4 4-4'/></svg>");
+  background-repeat: no-repeat; background-position: right 10px center;
+}
+input[type="checkbox"] { accent-color: var(--accent); }
+
+/* Sidebar */
+.sidebar { background: var(--bg-sidebar); }
+.nav-item { border-radius: 12px; }
+.nav-item.active { background: var(--pill-bg); color: var(--pill-fg); box-shadow: none; }
+.nav-item.active .nav-pill { background: rgba(0,0,0,0.18); color: var(--pill-fg); }
+.nav-section-label { font-family: var(--font-sans); letter-spacing: 0.06em; }
+.brand-mark { border-color: var(--accent-dim); }
+.brand-badge { font-family: var(--font-sans); }
+.theme-btn { border-radius: 12px; }
+
+/* Progress / bar fills use the gradient */
+.hbar .track { height: 6px; background: var(--bg-track); }
+.hbar .track .fill {
+  background: linear-gradient(90deg, var(--progress-from), var(--progress-to));
+  opacity: 1;
+}
+.hbar .track .whisk { background: var(--accent); width: 2px; }
+.legend .s0::before { background: var(--accent); }
+.legend .s1::before { background: var(--accent-2); }
+
+/* Page title row */
+.page-title { font-size: 16px; font-weight: 700; }
+.page-subtitle { color: var(--text-muted); }
+
+/* Glass needs the page to scroll behind it */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .coverage-banner { background: var(--bg-surface); }
+}
+
+/* Responsive Sidebar Drawer */
+@media (max-width: 920px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: 0 12px 40px rgba(0,0,0,0.55); }
+  .main-wrap { margin-left: 0; }
+  .mobile-menu-btn { display: inline-flex; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-shapes" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s5"></i></div>
+
+<div class="app-shell">
+  <!-- ======================== PERSISTENT SIDEBAR ======================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-left">
+        <div class="brand-mark"><img src="/favicon.ico" alt="ecoGPT logo"></div>
+        <span class="brand-title">EcoGPT</span>
+      </div>
+      <span class="brand-badge">Proxy</span>
+    </div>
+
+    <div class="nav-scroll">
+      <div class="nav-section demo-hidden">
+        <div class="nav-section-label">Chat</div>
+        <a class="nav-item nav-link" href="/chat" id="nav-chat" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Open Chat
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-label">Telemetry</div>
+        <button class="nav-item active" data-route-view="dashboard" id="nav-dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+          <span class="nav-pill" id="nav-req-count">0</span>
+        </button>
+        <button class="nav-item" data-route-view="trace" id="nav-trace">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Live Trace
+          <span class="nav-pill" id="nav-session-count">0</span>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-label">Configuration</div>
+        <button class="nav-item" data-route-view="settings" data-settings-tab="general" id="nav-general">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Setup &amp; Providers
+        </button>
+        <button class="nav-item demo-hidden" data-route-view="settings" data-settings-tab="compression" id="nav-compression">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          Compression
+        </button>
+        <button class="nav-item demo-hidden" data-route-view="settings" data-settings-tab="router" id="nav-router">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          System One Router
+        </button>
+        <button class="nav-item" data-route-view="settings" data-settings-tab="green" id="nav-green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          Green Metrics
+        </button>
+        <button class="nav-item" data-route-view="te" id="nav-te">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h6"/><circle cx="18" cy="16" r="3"/></svg>
+          Token Economizer
+          <span class="nav-pill" id="nav-te-pill" style="display:none">on</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="status-card" id="status-card">
+        <div class="status-head">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-title">Proxy Online</span>
+        </div>
+        <div class="status-meta" id="status">
+          <span>Connecting to proxy…</span>
+        </div>
+      </div>
+
+      <button class="theme-btn" id="theme-toggle" type="button" title="Toggle Dark / Light theme">
+        <span id="theme-label">Dark appearance</span>
+        <span class="kbd">&#8984;J</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ======================== MAIN WORKSPACE ======================== -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation">&#9776;</button>
+        <h1 class="page-title" id="topbar-title">Overview</h1>
+        <span class="page-subtitle" id="topbar-subtitle">Usage, compression savings, cost &amp; environmental telemetry</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn sm" id="topbar-refresh" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <main class="content" id="main-content">
+      <!-- ============================== DASHBOARD ============================== -->
+      <div class="view active" id="view-dashboard">
+        <div id="chips"></div>
+        <div id="green-coverage" class="coverage-banner"></div>
+
+        <div class="charts">
+          <div class="chart-card">
+            <div class="chart-head"><h3>Tokens per day</h3></div>
+            <div id="chart-tokens"></div>
+            <div class="legend"><span class="dot-leg s0">Input</span><span class="dot-leg s1">Output</span></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head"><h3>Cost per day (USD)</h3></div>
+            <div id="chart-cost"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head"><h3>Carbon per day (g CO&#8322;e)</h3></div>
+            <div id="chart-green"></div>
+            <div class="legend"><span class="dot-leg s1">Mean</span><span class="dot-leg s-max">Max</span></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head">
+              <h3>Impact per request</h3>
+              <select id="green-unit" aria-label="Impact unit">
+                <option value="gwp">CO&#8322;e (g)</option>
+                <option value="energy">Energy (Wh)</option>
+                <option value="water">Water (mL)</option>
+                <option value="primary">Primary (kJ)</option>
+              </select>
+            </div>
+            <div id="chart-green-req"></div>
+            <div class="legend" id="green-req-legend"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Recent requests</h2>
+              <p class="card-desc">Latest proxied calls with token savings, latency, and estimated environmental footprint.</p>
+            </div>
+            <button class="btn sm" id="green-export" type="button">Export request CSV</button>
+          </div>
+          <div class="tablescroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>When</th><th>Model</th><th>Route</th>
+                  <th class="num">In</th><th class="num">Out</th>
+                  <th class="num">Cache rd</th><th class="num">Saved</th>
+                  <th class="num">Cost</th><th class="num">ms</th>
+                  <th class="num">CO&#8322;e (g)</th><th class="num">Water (mL)</th>
+                  <th>Impact</th><th class="num">Status</th>
+                </tr>
+              </thead>
+              <tbody id="usage-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="setupgrid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Energy by model</h2>
+                <p class="card-desc">Bar = mean energy per model; thin marker spans min&ndash;max. Estimates only.</p>
+              </div>
+            </div>
+            <div id="green-energy-bars" style="margin-bottom:14px"></div>
+            <div class="tablescroll">
+              <table>
+                <thead>
+                  <tr><th>Model</th><th>Basis</th><th class="num">Requests</th><th class="num">Energy (Wh)</th><th class="num">GWP (g CO&#8322;e)</th><th class="num">Water (mL)</th></tr>
+                </thead>
+                <tbody id="green-models"></tbody>
+              </table>
+            </div>
+            <p id="green-impact-note" class="muted" style="font-size:12px;margin:10px 0 0"></p>
+            <ul id="dashboard-green-attribution" class="muted" style="margin:8px 0 0;padding-left:18px;font-size:11.5px"></ul>
+            <p class="dim" style="font-size:11.5px;margin:8px 0 0">Impacts estimated with the <a href="https://github.com/mlco2/ecologits" target="_blank" rel="noopener">EcoLogits</a> methodology (CC BY-SA 4.0); full attribution and license strings load above and in Configuration &rarr; Green metrics.</p>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:0">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Energy over time</h2>
+                  <p class="card-desc" id="green-per-call">Bucketed operational + embodied energy consumption.</p>
+                </div>
+              </div>
+              <div id="energy-time-chart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent sessions</h2>
+                  <p class="card-desc">Click any session row to inspect its trajectory in Live Trace.</p>
+                </div>
+              </div>
+              <div class="tablescroll">
+                <table id="sessions-listwrap">
+                  <thead>
+                    <tr><th>Session</th><th>Source</th><th>Run label</th><th class="num">Requests</th><th class="num">Entries</th><th>Last seen</th></tr>
+                  </thead>
+                  <tbody id="sessions-rows"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">How these numbers are made</h2>
+                  <p class="card-desc">Parameter provenance breakdown across recorded requests.</p>
+                </div>
+              </div>
+              <div id="green-methods" style="font-size:12px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================== LIVE TRACE (DEEPSEEK HARNESS STYLE) ============================== -->
+      <div class="view" id="view-trace">
+        <div class="harness-shell">
+          <div class="harness-topbar">
+            <div class="harness-title-group">
+              <span class="harness-session-title" id="trace-active-title">Select a session</span>
+              <span class="harness-mode-pill" id="trace-session-meta">Proxy trajectory</span>
+              <span id="trace-status" class="muted" style="font-size:12px"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="harness-live-dot" title="Refreshes every 3 s while open">live</span>
+              <button class="btn sm" id="trace-export-json" type="button">Session log &#8595;</button>
+            </div>
+          </div>
+
+          <div class="harness-subbar">
+            <div class="harness-pills" role="tablist" aria-label="Timeline mode">
+              <button class="harness-pill active" type="button" data-swim-mode="duration">Duration</button>
+              <button class="harness-pill" type="button" data-swim-mode="turns">Turns</button>
+              <button class="harness-pill" type="button" data-swim-mode="calls">Calls</button>
+            </div>
+            <div class="harness-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="trace-filter" type="search" placeholder="Filter sessions or steps (/)" aria-label="Filter sessions">
+            </div>
+          </div>
+
+          <!-- Multi-lane Swimlane Waterfall -->
+          <div class="swimlane-panel">
+            <div class="swimlane-grid">
+              <span class="swim-label">Input</span>
+              <div class="swim-track" id="swim-lane-input"></div>
+              <span class="swim-label">Router</span>
+              <div class="swim-track" id="swim-lane-router"></div>
+              <span class="swim-label">Model</span>
+              <div class="swim-track" id="swim-lane-model"></div>
+              <span class="swim-label">Tools</span>
+              <div class="swim-track" id="swim-lane-tools"></div>
+            </div>
+            <div class="swimlane-meta">
+              <span id="swimlane-summary">Select a session to visualize turn spans across lanes.</span>
+              <span id="swimlane-horizon">0 ms</span>
+            </div>
+          </div>
+
+          <!-- 3-Pane Body: Sessions | Trajectory Stream | Forensics Drawer -->
+          <div class="harness-body">
+            <section class="harness-sessions" id="trace-sessions-pane">
+              <div class="harness-pane-head">
+                <span>Sessions <span id="trace-scount" class="muted"></span></span>
+              </div>
+              <div id="trace-sessions"></div>
+              <p id="trace-sempty" class="muted" hidden>No tracing sessions yet.</p>
+            </section>
+
+            <section class="harness-stream" id="trace-steps-pane">
+              <div class="harness-pane-head" style="padding:10px 14px;border-bottom:1px solid var(--border-subtle)">
+                <span>Trajectory <span id="trace-session-id" class="muted"></span></span>
+                <span class="muted" id="trace-step-count"></span>
+              </div>
+              <div id="trace-steps"><p class="muted" style="padding:16px">Select a session from the left rail.</p></div>
+            </section>
+
+            <aside class="harness-inspector" id="trace-detail-pane">
+              <div class="harness-pane-head" style="padding-left:0">
+                <span>Step Forensics</span>
+              </div>
+              <div id="trace-detail"><p class="muted">Select any round trip in the trajectory to inspect timings, router probabilities, and compression deltas.</p></div>
+            </aside>
+
+            <div class="col-resizer" id="col-resizer-sessions" role="separator" aria-orientation="vertical" title="Drag to resize (double-click to reset)"></div>
+            <div class="col-resizer" id="col-resizer-inspector" role="separator" aria-orientation="vertical" title="Drag to resize (double-click to reset)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================== SETTINGS ============================== -->
+      <div class="view" id="view-settings">
+
+        <!-- TAB: GENERAL (Setup & Providers) -->
+        <div id="tab-general">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">One-click client setup</h2>
+                <p class="card-desc">Point Claude Code or Claude Desktop at this local proxy with automatic byte-for-byte backup &amp; restore.</p>
+              </div>
+            </div>
+            <div class="setupgrid">
+              <div class="setupcard">
+                <div>
+                  <h3>Claude Code</h3>
+                  <p id="claude-state" class="muted" style="font-size:12.5px;margin:0 0 10px"></p>
+                  <details class="adv">
+                    <summary>Model classes</summary>
+                    <div id="claude-classes" style="margin-top:10px"></div>
+                    <p class="dim" style="font-size:11.5px;margin:8px 0 0">Pick which exposed model fills each Claude Code role, or leave on auto (first exposed model for opus/sonnet/fable, second for haiku/subagent).</p>
+                  </details>
+                  <div class="btnrow">
+                    <button class="primary" id="apply" type="button">Apply</button>
+                    <button id="restore" type="button">Restore original</button>
+                    <span id="claude-msg" class="feedback"></span>
+                  </div>
+                </div>
+                <p class="setupcard-note">Points <code>~/.claude/settings.json</code> at this proxy with the bearer-gateway recipe: <code>ANTHROPIC_AUTH_TOKEN</code> carries the gateway key, <code>ANTHROPIC_API_KEY</code> is blanked and gateway model discovery is enabled so every exposed model appears in <code>/model</code>. Restart Claude Code after applying.</p>
+              </div>
+
+              <div class="setupcard">
+                <div>
+                  <h3>Claude Desktop</h3>
+                  <p id="desktop-state" class="muted" style="font-size:12.5px;margin:0 0 10px"></p>
+                  <div class="btnrow">
+                    <button class="primary" id="desktop-apply" type="button">Apply</button>
+                    <button id="desktop-restore" type="button">Restore original</button>
+                    <span id="desktop-msg" class="feedback"></span>
+                  </div>
+                </div>
+                <p class="setupcard-note">Adds an &ldquo;ecoGPT&rdquo; gateway profile to Claude Desktop and activates it, pinned to the Bearer auth scheme with exposed models seeded into the picker. Quit Claude Desktop <b>completely</b> first, then relaunch after applying &mdash; the app encrypts the key on next start.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Upstream providers</h2>
+                <p class="card-desc">Up to 3 gateways. The first is the default; individual models can be pinned below. Leave an API key blank to keep the stored one.</p>
+              </div>
+              <button class="btn sm" id="provider-add" type="button">+ Add provider</button>
+            </div>
+            <div id="provider-rows"></div>
+            <div class="btnrow">
+              <button class="primary" id="provider-save" type="button">Save providers</button>
+              <span id="provider-msg" class="feedback"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Models &amp; routing</h2>
+                <p class="card-desc">Choose which upstream models are exposed by the proxy and override wire protocols per model.</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <label for="models-provider" class="muted" style="font-size:12px;white-space:nowrap">Browse provider:</label>
+                <select id="models-provider" style="width:auto;min-width:150px"></select>
+              </div>
+            </div>
+            <div class="tablescroll">
+              <table>
+                <thead><tr><th style="width:70px">Expose</th><th>Model</th><th style="width:160px">Route</th><th style="width:170px">Provider</th></tr></thead>
+                <tbody id="models"></tbody>
+              </table>
+            </div>
+            <div class="btnrow">
+              <button class="primary" id="models-save" type="button">Save models &amp; routing</button>
+              <span id="models-msg" class="feedback"></span>
+              <span class="dim" style="font-size:11.5px"><code>chat</code> = OpenAI-format gateway; <code>responses</code> = OpenAI Responses API; <code>anthropic</code> = Messages API.</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Proxy features</h2>
+                <p class="card-desc">Toggle runtime proxy behaviors and telemetry collection flags.</p>
+              </div>
+            </div>
+            <div id="features-form" class="schema-grid"></div>
+            <div class="btnrow">
+              <button class="primary" id="features-save" type="button">Save features</button>
+              <span id="features-msg" class="feedback"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: COMPRESSION -->
+        <div id="tab-compression" style="display:none">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Headroom sidecar</h2>
+                <p class="card-desc" id="sidecar-state">Checking sidecar status…</p>
+              </div>
+            </div>
+            <div class="btnrow">
+              <button id="sidecar-start" type="button">Start</button>
+              <button id="sidecar-stop" type="button">Stop</button>
+              <button id="sidecar-restart" type="button">Restart</button>
+              <button id="kompress-download" class="primary" type="button">Download Kompress model</button>
+              <span id="sidecar-msg" class="feedback"></span>
+            </div>
+          </div>
+
+          <div class="card" id="headroom-usage-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Headroom usage</h2>
+                <p class="card-desc">Compression and cache savings from the Headroom sidecar. Sessions are grouped by 60 minutes of inactivity.</p>
+              </div>
+              <a class="muted" style="font-size:12px" href="http://127.0.0.1:8787/dashboard" target="_blank" rel="noopener">Open full Headroom dashboard &#8599;</a>
+            </div>
+            <div id="headroom-usage-body"><p class="dim" style="font-size:12.5px;margin:0">Loading usage…</p></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Compression settings</h2>
+                <p class="card-desc">Core prompt compression posture. Fine-grained thresholds live under Advanced.</p>
+              </div>
+            </div>
+            <div id="headroom-basic" class="schema-grid"></div>
+            <details class="adv">
+              <summary>Advanced settings</summary>
+              <div id="headroom-advanced" class="schema-grid" style="margin-top:12px"></div>
+            </details>
+            <div class="btnrow">
+              <button class="primary" id="headroom-save" type="button">Save compression settings</button>
+              <span id="headroom-msg" class="feedback"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: GREEN METRICS -->
+        <div id="tab-green" style="display:none">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Region &amp; calibration</h2>
+                <p class="card-desc">Default grid electricity mix, PUE/WUE bounds, and hardware embodied energy multipliers.</p>
+              </div>
+            </div>
+            <div id="green-form" class="schema-grid"></div>
+            <div class="btnrow">
+              <button class="primary" id="green-save" type="button">Save region &amp; knobs</button>
+              <span id="green-msg" class="feedback"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Per-model green profile</h2>
+                <p class="card-desc">EcoLogits Calculator expert-mode inputs for each exposed model.</p>
+              </div>
+            </div>
+            <div class="info-callout">
+              Values prefilled from the pinned EcoLogits catalogue where available; blank datacenter fields fall back to the region scenario above. If a model's parameters are <b>not</b> known, either <b>Estimate</b> them (stratified public IKP probes against the gateway &mdash; paced for rate limits, auto-retry, resumable via <b>Continue</b>) or enter values <b>manually</b>. An estimate is a knowledge-equivalent scenario, <b>not</b> a verified weight count &mdash; applied only when you press <b>Apply estimate</b>.
+            </div>
+            <div id="green-models-list"></div>
+            <span id="green-models-msg" class="feedback"></span>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Methodology attribution</h2>
+                <p class="card-desc">Dataset licenses and provenance references.</p>
+              </div>
+            </div>
+            <ul id="settings-green-attribution" class="muted" style="margin:0;padding-left:18px;font-size:12.5px"></ul>
+          </div>
+        </div>
+
+        <!-- TAB: ROUTER -->
+        <div id="tab-router" style="display:none">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">System One router</h2>
+                <p class="card-desc" id="router-state">Loading router status…</p>
+              </div>
+            </div>
+            <p class="muted" style="font-size:12.5px;margin:0 0 6px">Requests to the <b id="router-auto-id">eco-auto</b> model are classified by a System One decision endpoint (any Jev-compatible server) and dispatched to the matching tier's model.</p>
+            <p class="dim" id="router-egress" style="font-size:12px;margin:0"></p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Tier ladder</h2>
+                <p class="card-desc">Ordered easiest to most capable. Each tier needs one model; the auto model is offered only when every tier has a model.</p>
+              </div>
+              <button class="btn sm" id="tier-add" type="button">+ Add tier</button>
+            </div>
+            <div class="tablescroll">
+              <table>
+                <thead><tr><th style="width:160px">Tier</th><th>Prompt kind (classifier criteria)</th><th style="width:230px">Model</th><th style="width:48px"></th></tr></thead>
+                <tbody id="router-tiers"></tbody>
+              </table>
+            </div>
+            <div class="btnrow">
+              <span id="router-tiers-msg" class="feedback"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Classifier endpoint &amp; sandbox</h2>
+                <p class="card-desc">Configure the decision server and test prompt classification live.</p>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn sm" id="preset-ollama" type="button">Preset: local Ollama</button>
+                <button class="btn sm" id="preset-openrouter" type="button">Preset: OpenRouter</button>
+              </div>
+            </div>
+            <div id="router-endpoint-form" class="schema-grid" style="margin-bottom:14px"></div>
+            <div class="field full-span" style="margin-bottom:10px">
+              <label for="router-test-prompt">Test prompt</label>
+              <input type="text" id="router-test-prompt" value="Plan and implement a small feature: refactor the config loader across three files and explain the design.">
+              <div class="help">Sends this prompt to the classifier and shows the probability split across tiers; the request itself is not proxied.</div>
+            </div>
+            <div id="router-test-result" style="display:none;margin:10px 0;padding:10px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-md)"></div>
+            <div class="btnrow">
+              <button class="primary" id="router-save" type="button">Save router settings</button>
+              <button id="router-test" type="button">Test classifier</button>
+              <span id="router-msg" class="feedback"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Warmth &amp; cache stickiness</h2>
+                <p class="card-desc">Within the warmth window the router never downgrades the session's tier; within the stickiness window borderline flips stay on the warm tier so provider KV caches stay hot.</p>
+              </div>
+            </div>
+            <div id="router-warmth-form" class="schema-grid"></div>
+            <div class="btnrow">
+              <button class="primary" id="router-warmth-save" type="button">Save warmth settings</button>
+              <span id="router-warmth-msg" class="feedback"></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <!-- ============================== TOKEN ECONOMIZER ============================== -->
+      <div class="view" id="view-te">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Token Economizer for Claude Code</h2>
+              <p class="card-desc">A Claude Code plugin that learns from your finished sessions: micro-skills (repository facts), tool pruning (tools a repository never uses) and a loop guard. Turning it on installs or enables the plugin through the <code>claude</code> CLI.</p>
+            </div>
+            <label class="te-switch" title="Install / enable the plugin">
+              <input type="checkbox" id="te-toggle"><span class="track"></span>
+            </label>
+          </div>
+          <p id="te-state" class="muted" style="font-size:12.5px;margin:0"></p>
+          <p id="te-msg" class="feedback" style="margin:8px 0 0"></p>
+          <p class="dim" style="font-size:11.5px;margin:8px 0 0">Turning it off disables the plugin but keeps what it learned. Restart Claude Code (and trust the plugin's hooks if asked) after changing it. Its own model calls run through your <code>claude</code> login, so with ecoGPT applied they pass through this proxy and appear in the trace.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Repository</h2>
+              <p class="card-desc">Pick a repository to see what Token Economizer measured and did there, and to edit its settings. “All repositories” shows totals and the global settings.</p>
+            </div>
+            <select id="te-scope" title="Repository to inspect"></select>
+          </div>
+          <p id="te-scope-meta" class="dim" style="font-size:12px;margin:0"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="te-numbers-title">What it measured</h2>
+              <p class="card-desc">Read from Token Economizer's own ledger in <code id="te-root">~/.tokeneconomizer</code>. It does not estimate what sessions would have cost without it, so no saving is claimed here. Cost is in its unit, <i>effective tokens</i>: fresh-input-token equivalents, with cached re-reads at their billed fraction.</p>
+            </div>
+          </div>
+          <div class="kpi-grid-secondary" id="te-chips" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+          <div class="tablescroll" style="margin-top:14px">
+            <table>
+              <thead><tr><th>Repository</th><th>Sessions</th><th>Cost (eff. tokens)</th><th>TE overhead</th><th>Facts injected</th><th>Tools left out</th><th>Redirects</th></tr></thead>
+              <tbody id="te-repos"></tbody>
+            </table>
+          </div>
+          <p class="dim" style="font-size:11.5px;margin:10px 0 0">TE overhead is what its own model calls (fact proposer, loop-guard judge) cost, in the same unit, and is included in what you pay. The paper's benchmark results measured baseline and TE side by side on SWE-Bench; they are not a measure of your sessions.</p>
+        </div>
+
+        <div class="card" id="te-detail" style="display:none">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="te-detail-title">Repository detail</h2>
+              <p class="card-desc" id="te-detail-sub"></p>
+            </div>
+          </div>
+          <div class="te-group">Micro-skills <span id="te-ms-meta" class="dim" style="text-transform:none;letter-spacing:0"></span></div>
+          <div id="te-ms"></div>
+          <div class="te-group">Tools left out <span id="te-tp-meta" class="dim" style="text-transform:none;letter-spacing:0"></span></div>
+          <div id="te-tp"></div>
+          <div class="te-group">Loop-guard redirects <span id="te-lg-meta" class="dim" style="text-transform:none;letter-spacing:0"></span></div>
+          <div id="te-lg"></div>
+          <div class="te-group">Recent sessions</div>
+          <div class="tablescroll"><table>
+            <thead><tr><th>Ended</th><th>Model</th><th>Prompts</th><th>Cost (eff. tokens)</th><th>Fact block</th><th>Redirects</th></tr></thead>
+            <tbody id="te-sessions"></tbody>
+          </table></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Settings</h2>
+              <p class="card-desc" id="te-config-desc">Every Token Economizer setting. Applies from the plugin's next hook call.</p>
+            </div>
+          </div>
+          <div id="te-form"></div>
+          <div class="btnrow">
+            <button class="primary" id="te-save" type="button" disabled>Save changes</button>
+            <button id="te-discard" type="button" disabled>Discard</button>
+            <span id="te-config-msg" class="feedback"></span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+function fmt(n) {
+  return n == null || n === "" ? "0" : Number(n).toLocaleString();
+}
+function sig(v, digits = 3) {
+  const n = Number(v);
+  return Number.isFinite(n) && n !== 0 ? Number(n.toPrecision(digits)).toLocaleString() : (n === 0 ? "0" : "\u2013");
+}
+function shortNum(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(1) + "G";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+  return Number(n.toFixed(1)).toString();
+}
+function fmtWhen(ts) {
+  if (ts == null) return "\u2013";
+  const d = typeof ts === "number" ? new Date(ts * 1000) : new Date(ts);
+  if (Number.isNaN(d.getTime())) return String(ts);
+  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+function shortSessionKey(key) {
+  const s = String(key || "");
+  if (s.startsWith("_NO-SESSION-")) return "no-session-" + s.slice(-6).toLowerCase();
+  return s.length > 22 ? s.slice(0, 22) + "\u2026" : s;
+}
+
+async function api(path, opts = {}) {
+  if (opts.body != null && !(opts.headers && "content-type" in opts.headers)) {
+    opts.headers = { ...opts.headers, "content-type": "application/json" };
+  }
+  const resp = await fetch(path, opts);
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(formatApiError(data, resp.status));
+  return data;
+}
+
+function formatApiError(data, status) {
+  const detail = data && data.detail;
+  if (typeof detail === "string" && detail) return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail.map((item) => {
+      if (typeof item === "string") return item;
+      const loc = Array.isArray(item.loc) ? item.loc.join(".") : String(item.loc ?? "").replace(/^body\.?/, "");
+      const msg = item.msg || item.message || "";
+      return loc ? `${loc}: ${msg}` : msg;
+    }).filter(Boolean);
+    return parts.length ? parts.join("; ") : `HTTP ${status}`;
+  }
+  if (detail && typeof detail === "object" && (detail.message || detail.error)) {
+    return detail.message || detail.error;
+  }
+  if (data && data.error) {
+    return (data.error && data.error.message) || data.error || `HTTP ${status}`;
+  }
+  if (data && typeof data.message === "string" && data.message) return data.message;
+  return `HTTP ${status}`;
+}
+
+/* ---------------- Theme Toggle ---------------- */
+function applyTheme(theme) {
+  const t = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", t);
+  $("theme-label").textContent = t === "light" ? "Light appearance" : "Dark appearance";
+  try { localStorage.setItem("ecogpt-theme", t); } catch {}
+}
+applyTheme((() => { try { return localStorage.getItem("ecogpt-theme"); } catch { return null; } })() || "dark");
+$("theme-toggle").onclick = () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  applyTheme(cur === "dark" ? "light" : "dark");
+};
+
+/* ---------------- SVG Bar Charts (Zero External Dependencies) ---------------- */
+function barChart(containerId, rows, series, unit = "") {
+  const el = $(containerId);
+  if (!rows.length) {
+    el.innerHTML = "<p class='muted' style='font-size:12px;padding:18px 0'>No data recorded yet.</p>";
+    return;
+  }
+  const W = Math.max(el.clientWidth || 420, 280), H = 156, padL = 44, padB = 22, padT = 8;
+  const gw = W - padL - 8, gh = H - padB - padT;
+  const max = Math.max(1, ...rows.flatMap((r) => r.values));
+  const groupW = gw / rows.length;
+  const barW = Math.min(26, (groupW - 6) / series.length);
+  let svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="chart">`;
+  for (const tick of [0, 0.5, 1]) {
+    const y = padT + gh * (1 - tick);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - 6}" y2="${y}" stroke="currentColor" stroke-opacity="0.08" stroke-width="1"/>`;
+    svg += `<text x="${padL - 6}" y="${y + 3.5}" fill="currentColor" fill-opacity="0.45" font-size="10" font-family="monospace" text-anchor="end">${shortNum(max * tick)}</text>`;
+  }
+  rows.forEach((row, i) => {
+    row.values.forEach((v, s) => {
+      const h = gh * (v / max);
+      const x = padL + i * groupW + (groupW - barW * series.length) / 2 + s * barW;
+      const y = padT + gh - h;
+      svg += `<rect x="${x}" y="${y}" width="${Math.max(barW - 1, 1)}" height="${Math.max(h, 0)}" rx="2" fill="${series[s].color}"><title>${esc(row.label)}: ${v}${unit ? " " + unit : ""}</title></rect>`;
+    });
+    const lx = padL + i * groupW + groupW / 2;
+    if (rows.length <= 16 || i % Math.ceil(rows.length / 16) === 0) {
+      svg += `<text x="${lx}" y="${H - 6}" fill="currentColor" fill-opacity="0.45" font-size="9.5" font-family="monospace" text-anchor="middle">${esc(row.label)}</text>`;
+    }
+  });
+  svg += "</svg>";
+  el.innerHTML = svg;
+}
+
+/* ---------------- Token Economizer ---------------- */
+const te = { schema: null, config: null, dirty: {}, unset: new Set(), loading: false };
+
+function teMsg(id, text, ok) {
+  const el = $(id);
+  el.textContent = text || "";
+  el.className = "feedback" + (text ? (ok ? " ok" : " bad") : "");
+}
+
+function renderTEState(st) {
+  const toggle = $("te-toggle");
+  toggle.checked = !!st.enabled;
+  toggle.disabled = !st.claude_found;
+  $("nav-te-pill").style.display = st.enabled ? "" : "none";
+  $("te-root").textContent = st.state_root || "~/.tokeneconomizer";
+  let line;
+  if (!st.claude_found) line = "The claude CLI was not found on PATH, so the plugin cannot be installed from here.";
+  else if (st.error) line = "Could not read plugin state: " + st.error;
+  else if (!st.installed) line = "Not installed. Turn it on to install it from the bundled copy.";
+  else line = (st.enabled ? "Enabled" : "Installed, disabled") + " · version " + (st.version || "?")
+    + (st.marketplace ? " · marketplace: " + st.marketplace : "");
+  $("te-state").textContent = line;
+}
+
+async function teToggle() {
+  const toggle = $("te-toggle");
+  const want = toggle.checked;
+  toggle.disabled = true;
+  teMsg("te-msg", want ? "Installing… this can take a few seconds." : "Disabling…", true);
+  try {
+    renderTEState(await api(want ? "/api/te/enable" : "/api/te/disable", { method: "POST" }));
+    teMsg("te-msg", want ? "Enabled. Restart Claude Code to load it." : "Disabled. What it learned is kept.", true);
+  } catch (err) {
+    toggle.checked = !want;
+    teMsg("te-msg", String(err.message || err), false);
+  } finally {
+    toggle.disabled = false;
+  }
+}
+$("te-toggle").onchange = teToggle;
+
+function teCost(n) { return n ? shortNum(n) : "0"; }
+
+function renderTENumbers(data) {
+  const t = data.total;
+  const chip = (cls, label, value, sub) => `<div class="chip ${cls}"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub)}</div></div>`;
+  $("te-chips").innerHTML = [
+    chip("blue", "Sessions", fmt(t.sessions), t.imported_sessions ? fmt(t.imported_sessions) + " imported, not counted" : fmt(t.requests) + " requests"),
+    chip("accent", "Cost", teCost(t.effective_tokens), "effective tokens"),
+    chip("", "TE overhead", teCost(t.overhead_tokens), (t.overhead_frac * 100).toFixed(2) + "% of cost + overhead"),
+    chip("green", "Facts injected", fmt(t.facts_injected), fmt(t.injected_sessions) + " sessions got a fact block"),
+    chip("green", "Tools left out", fmt(t.tools_left_out), "in applied deny lists"),
+    chip("", "Loop redirects", fmt(t.nudges), fmt(t.turns) + " turns"),
+  ].join("");
+  $("te-repos").innerHTML = data.repos.length ? data.repos.map((r) => `<tr>
+    <td title="${esc(r.key)}">${esc(r.label)}</td><td>${fmt(r.sessions)}</td><td>${teCost(r.effective_tokens)}</td>
+    <td>${teCost(r.overhead_tokens)} <span class="dim">(${(r.overhead_frac * 100).toFixed(1)}%)</span></td>
+    <td>${fmt(r.facts_injected)}</td>
+    <td title="${esc(r.tools_left_out.join(", "))}">${fmt(r.tools_left_out.length)}</td><td>${fmt(r.nudges)}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="dim">No sessions recorded yet. Numbers appear after Claude Code sessions finish with the plugin enabled.</td></tr>`;
+}
+
+function teList(items, empty) {
+  return items.length ? `<ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.6">${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<p class="dim" style="font-size:12.5px;margin:0">${esc(empty)}</p>`;
+}
+
+function renderTEDetail(d) {
+  const r = d.repo;
+  $("te-detail").style.display = "";
+  $("te-detail-title").textContent = r.label;
+  $("te-detail-sub").textContent = d.checkouts.length ? d.checkouts.join(" · ") : "";
+  const ms = d.microskills;
+  const nInj = ms.skills.filter((k) => k.injected).length;
+  $("te-ms-meta").textContent = ms.skills.length ? ` ${nInj} injected of ${ms.skills.length} learned · mode: ${ms.profile || "off"} · ${fmt(ms.sessions_folded)} sessions folded` : "";
+  const stateWord = { ACTIVE: "active", CANDIDATE: "candidate", RETIRED: "retired" };
+  $("te-ms").innerHTML = ms.skills.length ? `<div class="tablescroll"><table><thead><tr><th>Skill</th><th>What it tells the agent</th><th>State</th><th>Injected</th><th>Confirmed</th></tr></thead><tbody>${ms.skills.map((k) => `<tr><td><code>${esc(k.id)}</code></td><td>${esc(k.claim)}</td><td>${esc(stateWord[k.state] || k.state)}</td><td>${k.injected ? "yes" : "no"}</td><td>${esc(k.confirmed || "–")}</td></tr>`).join("")}</tbody></table></div><p class="dim" style="font-size:11.5px;margin:8px 0 0">Candidates wait for more sessions to confirm them; retired skills were contradicted by later sessions. Only active skills are injected.</p>` : `<p class="dim" style="font-size:12.5px;margin:0">No micro-skills learned here yet. Micro-skills is off, or no session has produced one.</p>`;
+  const tp = d.toolprune;
+  const paths = Object.entries(tp.applied);
+  $("te-tp-meta").textContent = ` evidence: ${fmt(tp.evidence_prompts)} prompts over ${fmt(tp.evidence_sessions)} sessions`;
+  $("te-tp").innerHTML = (paths.length ? paths.map(([path, tools]) => `<p class="dim" style="font-size:11.5px;margin:6px 0 2px">${esc(path)} · ${tools.length} tools</p><p style="font-size:12.5px;margin:0;line-height:1.7">${tools.map((t) => `<code>${esc(t)}</code>`).join(" ")}</p>`).join("") : `<p class="dim" style="font-size:12.5px;margin:0">No deny list applied here.</p>`)
+    + (tp.pending.length ? `<p class="dim" style="font-size:11.5px;margin:10px 0 2px">Proposed, not applied yet (${tp.pending.length})</p><p style="font-size:12.5px;margin:0;line-height:1.7">${tp.pending.map((t) => `<code>${esc(t)}</code>`).join(" ")}</p>` : "");
+  const lg = d.loopguard;
+  $("te-lg-meta").textContent = ` ${fmt(lg.redirect_count)} of ${fmt(lg.turns_seen)} turns redirected · judge ${teCost(lg.judge_tokens)} + writer ${teCost(lg.writer_tokens)} tokens`;
+  $("te-lg").innerHTML = lg.redirects.length ? `<div class="tablescroll"><table><thead><tr><th>When</th><th>Session</th><th>Redirects</th><th>Tool calls</th><th>Judge + writer</th><th></th></tr></thead><tbody>${lg.redirects.map((x) => `<tr><td>${esc(fmtWhen(x.at))}</td><td title="${esc(x.session_id)}">${esc(shortSessionKey(x.session_id))}</td><td>${fmt(x.nudges)}</td><td>${fmt(x.tool_calls)}</td><td>${teCost(x.judge_tokens + x.writer_tokens)}</td><td class="dim">${x.shadow ? "shadow" : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="dim" style="font-size:12.5px;margin:0">No turn here has been redirected.</p>`;
+  $("te-sessions").innerHTML = d.sessions.length ? d.sessions.map((x) => `<tr><td>${esc(fmtWhen(x.ended))}</td><td>${esc(x.model || "–")}</td><td>${fmt(x.prompts)}</td><td>${teCost(x.effective_tokens)}</td><td>${x.injected ? "yes" : "no"}</td><td>${fmt(x.nudges)}</td></tr>`).join("") : `<tr><td colspan="6" class="dim">No sessions recorded.</td></tr>`;
+}
+
+async function loadTEScoped() {
+  const sc = teScope();
+  const isRepo = sc.scope === "repo";
+  const [numbers, detail] = await Promise.all([
+    api("/api/te/numbers" + (isRepo ? "?repo=" + encodeURIComponent(sc.repo) : "")),
+    isRepo ? api("/api/te/repos/" + encodeURIComponent(sc.repo)) : Promise.resolve(null),
+  ]);
+  $("te-scope-meta").textContent = isRepo && detail ? detail.checkouts.join(" · ") : "";
+  $("te-numbers-title").textContent = isRepo ? "What it measured in " + (numbers.repos[0] ? numbers.repos[0].label : "this repository") : "What it measured (all repositories)";
+  renderTENumbers(numbers);
+  if (detail) renderTEDetail(detail); else $("te-detail").style.display = "none";
+}
+
+function teFieldValue(item) {
+  if (item.key in te.dirty) return te.dirty[item.key];
+  const v = te.config.values[item.key];
+  return v === undefined ? null : v;
+}
+
+function teDefaultText(it) {
+  const d = it.key.startsWith("loopguard.") ? te.config.threshold_defaults[it.key.slice(10)] : it.default;
+  if (d == null || it.type === "bool") return "";
+  const text = Array.isArray(d) ? (d.join(", ") || "none") : (d === "" ? "none" : String(d));
+  return " Default: " + text + ".";
+}
+
+function renderTEForm() {
+  const { groups, settings } = te.schema;
+  const own = new Set(te.config.set_here);
+  $("te-form").innerHTML = groups.map((g) => {
+    const items = settings.filter((it) => it.group === g.key);
+    if (!items.length) return "";
+    return `<div class="te-group">${esc(g.label)}</div><div class="schema-grid">${items.map((it) => {
+      const value = teFieldValue(it);
+      const k = esc(it.key);
+      let input;
+      if (it.type === "bool") input = `<input type="checkbox" data-te="${k}" ${value ? "checked" : ""}>`;
+      else if (it.type === "choice") input = `<select data-te="${k}">${it.choices.map((c) => `<option value="${esc(c)}" ${c === value ? "selected" : ""}>${esc(c || "(default)")}</option>`).join("")}</select>`;
+      else if (it.type === "int" || it.type === "float") input = `<input type="number" data-te="${k}" value="${value ?? ""}" ${it.min != null ? `min="${it.min}"` : ""} ${it.max != null ? `max="${it.max}"` : ""} step="${it.type === "float" ? "0.05" : "1"}">`;
+      else input = `<input type="text" data-te="${k}" value="${esc(Array.isArray(value) ? value.join(", ") : (value ?? ""))}">`;
+      const mine = own.has(it.key) && !te.unset.has(it.key);
+      const tag = mine ? `<span class="te-own">set here</span><button class="te-reset" type="button" data-te-reset="${k}">reset</button>` : "";
+      return `<div class="field ${it.key in te.dirty ? "te-field-dirty" : ""}"><label>${esc(it.label)}${tag}</label>${input}<span class="help">${esc(it.description + teDefaultText(it))}</span></div>`;
+    }).join("")}</div>`;
+  }).join("");
+  const touched = Object.keys(te.dirty).length + te.unset.size > 0;
+  $("te-save").disabled = !touched;
+  $("te-discard").disabled = !touched;
+}
+
+function teReadInput(el) {
+  const item = te.schema.settings.find((it) => it.key === el.dataset.te);
+  if (item.type === "bool") return el.checked;
+  if (item.type === "int" || item.type === "float") return el.value === "" ? null : Number(el.value);
+  return el.value;
+}
+
+$("te-form").addEventListener("change", (e) => {
+  const key = e.target.dataset && e.target.dataset.te;
+  if (!key) return;
+  const v = teReadInput(e.target);
+  if (v === null) delete te.dirty[key]; else te.dirty[key] = v;
+  te.unset.delete(key);
+  renderTEForm();
+});
+$("te-form").addEventListener("click", (e) => {
+  const key = e.target.dataset && e.target.dataset.teReset;
+  if (!key) return;
+  delete te.dirty[key];
+  te.unset.add(key);
+  renderTEForm();
+});
+$("te-discard").onclick = () => { te.dirty = {}; te.unset = new Set(); teMsg("te-config-msg", ""); renderTEForm(); };
+
+function teScope() {
+  const v = $("te-scope").value;
+  return v === "global" || !v ? { scope: "global" } : { scope: "repo", repo: v };
+}
+
+async function loadTEConfig() {
+  const sc = teScope();
+  te.config = await api("/api/te/config?" + new URLSearchParams(sc));
+  te.dirty = {}; te.unset = new Set();
+  $("te-config-desc").textContent = (sc.scope === "global" ? "Applies to every repository unless one overrides it." : "Overrides the global settings for this repository only.")
+    + " Editing " + te.config.path;
+  renderTEForm();
+}
+
+$("te-scope").onchange = () => {
+  teMsg("te-config-msg", "");
+  Promise.all([loadTEConfig(), loadTEScoped()]).catch((e) => teMsg("te-config-msg", String(e.message || e), false));
+};
+
+$("te-save").onclick = async () => {
+  teMsg("te-config-msg", "Saving…", true);
+  try {
+    te.config = await api("/api/te/config", { method: "PUT", body: JSON.stringify({ ...teScope(), set: te.dirty, unset: [...te.unset] }) });
+    te.dirty = {}; te.unset = new Set();
+    renderTEForm();
+    teMsg("te-config-msg", "Saved. Applies from the plugin's next hook call.", true);
+  } catch (err) {
+    teMsg("te-config-msg", String(err.message || err), false);
+  }
+};
+
+async function loadTE() {
+  if (te.loading) return;
+  te.loading = true;
+  try {
+    const [st, schema, repos] = await Promise.all([
+      api("/api/te/status"), api("/api/te/schema"), api("/api/te/repos"),
+    ]);
+    te.schema = schema;
+    renderTEState(st);
+    const prev = $("te-scope").value;
+    $("te-scope").innerHTML = `<option value="global">All repositories</option>` + repos.repos.map((r) => `<option value="${esc(r.key)}">${esc(r.label)}${r.has_config ? " (overrides)" : ""}</option>`).join("");
+    if ([...$("te-scope").options].some((o) => o.value === prev)) $("te-scope").value = prev;
+    await Promise.all([loadTEConfig(), loadTEScoped()]);
+  } catch (err) {
+    teMsg("te-msg", String(err.message || err), false);
+  } finally {
+    te.loading = false;
+  }
+}
+
+/* ---------------- Sidebar Navigation ---------------- */
+const VIEW_META = {
+  dashboard: { title: "Overview", sub: "Usage, compression savings, cost & environmental telemetry" },
+  trace: { title: "Live Trace", sub: "Multi-lane trajectory inspector, router probabilities & compaction spans" },
+  "settings:general": { title: "Setup & Providers", sub: "Client integration, upstream gateways, model exposure & proxy features" },
+  "settings:compression": { title: "Compression", sub: "Headroom sidecar lifecycle and prompt savings posture" },
+  "settings:router": { title: "System One Router", sub: "Tier ladder, classifier endpoint & KV-cache stickiness" },
+  te: { title: "Token Economizer", sub: "Claude Code plugin: install toggle, settings & measured numbers" },
+  "settings:green": { title: "Green Metrics", sub: "Grid electricity scenario, per-model parameters & IKP estimator" },
+};
+
+function show(view, settingsTab = "general") {
+  document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
+  $("view-" + view).classList.add("active");
+
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    const matchView = btn.dataset.routeView === view;
+    const matchTab = view !== "settings" || btn.dataset.settingsTab === settingsTab;
+    btn.classList.toggle("active", matchView && matchTab);
+  });
+
+  $("main-content").classList.toggle("trace-mode", view === "trace");
+  const metaKey = view === "settings" ? `settings:${settingsTab}` : view;
+  const meta = VIEW_META[metaKey] || VIEW_META.dashboard;
+  $("topbar-title").textContent = meta.title;
+  $("topbar-subtitle").textContent = meta.sub;
+
+  $("sidebar").classList.remove("open");
+
+  if (view === "dashboard") loadDashboard();
+  if (view === "trace") loadTraceSessions();
+  if (view === "te") loadTE();
+  if (view === "settings") {
+    ["general", "compression", "green", "router"].forEach((tab) => {
+      $("tab-" + tab).style.display = tab === settingsTab ? "block" : "none";
+    });
+    if (settingsTab === "general") loadModels();
+    if (settingsTab === "compression") loadCompressionSettings();
+    if (settingsTab === "green") loadGreenSettings();
+    if (settingsTab === "router") loadRouter();
+  }
+}
+
+document.querySelectorAll(".nav-item").forEach((btn) => {
+  if (btn.tagName === "A") return;  // the chat link navigates, not a view switch
+  btn.onclick = () => show(btn.dataset.routeView, btn.dataset.settingsTab || "general");
+});
+
+$("mobile-menu-btn").onclick = () => $("sidebar").classList.toggle("open");
+$("topbar-refresh").onclick = () => {
+  if ($("view-te").classList.contains("active")) loadTE();
+  else if ($("view-dashboard").classList.contains("active")) loadDashboard();
+  else if ($("view-trace").classList.contains("active")) {
+    loadTraceSessions();
+    if (trace.session) loadTraceTimeline(trace.session);
+  } else loadState();
+};
+
+/* ---------------- State & Model Naming ---------------- */
+let STATE = null;
+
+function rawModelId(id) {
+  const overrides = (STATE && STATE.settings && STATE.settings.model_overrides) || {};
+  return (overrides[id] && String(overrides[id])) || id;
+}
+
+function prettyName(id) {
+  const text = String(id ?? "").trim();
+  if (!text) return "";
+  const colon = text.indexOf(":");
+  const base = colon === -1 ? text : text.slice(0, colon);
+  const variant = colon === -1 ? "" : text.slice(colon + 1).trim();
+  const words = base.split(/[-_/.]+/).filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1));
+  let out = words.join(" ");
+  if (variant) out += ` (${variant.toLowerCase()})`;
+  return out;
+}
+
+function labelFor(id) {
+  const real = rawModelId(id);
+  const names = (STATE && STATE.settings && STATE.settings.model_display_names) || {};
+  return (names[real] && String(names[real])) || prettyName(real);
+}
+
+async function loadState() {
+  STATE = await api("/api/state");
+  const s = STATE.settings;
+  const chat = STATE.chat || {};
+  $("nav-chat").style.display = chat.ui === "openwebui" && chat.enabled ? "" : "none";
+  $("status-dot").classList.remove("down");
+  $("status-title").textContent = "Proxy Online";
+  $("status").innerHTML = `
+    <span title="${esc(STATE.proxy_url)}">Proxy: <b style="color:var(--text-primary)">${esc(STATE.proxy_url)}</b></span>
+    <span title="${esc(s.upstream_url)}">Gateway: <b style="color:var(--text-primary)">${esc(s.upstream_url)}</b></span>
+    <span>API key: ${s.api_key_set ? '<b class="ok">set</b>' : '<b class="warn">not set</b>'}</span>
+  `;
+  renderClaudeState();
+  renderDesktopState();
+  renderProviders(s);
+  renderModelsProviderOptions();
+  return STATE;
+}
+
+function renderClaudeState() {
+  const c = STATE.claude;
+  $("claude-state").innerHTML =
+    (c.applied ? "<span class='tag ok'>Routed through proxy</span>" : "<span class='tag bad'>Not routed</span>") +
+    `<div style="margin-top:6px">Base URL: <code>${esc(c.base_url || "(unset)")}</code></div>` +
+    `<div style="margin-top:4px">Settings: <code>${esc(c.settings_path)}</code>${c.backup_exists ? " &middot; backup saved" : ""}</div>` +
+    (c.error ? `<div class="bad" style="margin-top:4px">${esc(c.error)}</div>` : "");
+  renderClaudeClasses(c);
+}
+
+const CLASS_LABELS = {
+  default: "Default (ANTHROPIC_MODEL)",
+  opus: "Opus",
+  sonnet: "Sonnet",
+  fable: "Fable",
+  haiku: "Haiku",
+  small_fast: "Small fast",
+  subagent: "Subagent",
+};
+
+function renderClaudeClasses(c) {
+  const exposed = STATE.settings.exposed_models || [];
+  const chosen = c.model_classes || {};
+  const container = $("claude-classes");
+  if (!exposed.length) {
+    container.innerHTML = "<p class='muted' style='font-size:12px'>Expose models in the table below first.</p>";
+    return;
+  }
+  container.innerHTML = Object.keys(CLASS_LABELS).map((key) => {
+    const current = chosen[key] || "";
+    const options = ['<option value="auto">auto</option>'].concat(
+      exposed.map((m) => `<option value="${esc(m)}" title="${esc(m)}" ${m === current ? "selected" : ""}>${esc(labelFor(m))}</option>`)
+    ).join("");
+    return `<div style="display:grid;grid-template-columns:165px 1fr;gap:8px;align-items:center;margin-bottom:6px">
+      <label class="muted" style="font-size:12px">${esc(CLASS_LABELS[key])}</label>
+      <select data-claude-class="${esc(key)}">${options}</select>
+    </div>`;
+  }).join("");
+}
+
+function claudeClassChoices() {
+  const picks = {};
+  document.querySelectorAll("[data-claude-class]").forEach((el) => { picks[el.dataset.claudeClass] = el.value; });
+  return picks;
+}
+
+function renderDesktopState() {
+  const d = STATE.desktop;
+  $("desktop-state").innerHTML =
+    (d.applied ? "<span class='tag ok'>Routed through proxy</span>" : "<span class='tag bad'>Not routed</span>") +
+    `<div style="margin-top:6px">Profile: <code>${esc(d.entry_name || "(none)")}</code> &middot; Base URL: <code>${esc(d.base_url || "(unset)")}</code>${d.backup_exists ? " &middot; backup saved" : ""}</div>` +
+    (d.error ? `<div class="bad" style="margin-top:4px">${esc(d.error)}</div>` : "");
+}
+
+/* ---------------- Providers Editor ---------------- */
+function renderProviders(s) {
+  const rows = $("provider-rows");
+  const providers = s.providers && s.providers.length
+    ? s.providers
+    : [{ name: "primary", url: s.upstream_url, api_key: null, api_key_set: !!s.api_key_set }];
+  rows.innerHTML = providers.map((p, i) => `
+    <div class="providerrow" data-idx="${i}">
+      <input type="text" data-pname value="${esc(p.name)}" placeholder="name">
+      <input type="text" data-purl value="${esc(p.url)}" placeholder="https://gateway.example/api">
+      <input type="password" data-pkey placeholder="${p.api_key_set ? "(saved — leave blank to keep)" : "API key"}">
+      ${i > 0 ? '<button type="button" title="Remove" data-pdel class="danger sm">Remove</button>' : '<span class="tag" style="justify-content:center">default</span>'}
+    </div>`).join("");
+  rows.querySelectorAll("[data-pdel]").forEach((btn) => {
+    btn.onclick = () => {
+      btn.closest(".providerrow").remove();
+      renumberProviders();
+    };
+  });
+}
+
+function renumberProviders() {
+  document.querySelectorAll("#provider-rows .providerrow").forEach((row, i) => { row.dataset.idx = i; });
+}
+
+$("provider-add").onclick = () => {
+  const list = $("provider-rows");
+  if (list.children.length >= 3) {
+    providerMsg("Maximum of 3 providers", false);
+    return;
+  }
+  const div = document.createElement("div");
+  div.className = "providerrow";
+  div.innerHTML = `<input type="text" data-pname placeholder="name">
+    <input type="text" data-purl placeholder="https://gateway.example/api">
+    <input type="password" data-pkey placeholder="API key">
+    <button type="button" title="Remove" data-pdel class="danger sm">Remove</button>`;
+  list.appendChild(div);
+  div.querySelector("[data-pdel]").onclick = () => { div.remove(); renumberProviders(); };
+};
+
+function providerMsg(text, ok) {
+  const el = $("provider-msg");
+  el.className = "feedback " + (ok ? "ok" : "bad");
+  el.textContent = text;
+}
+
+async function saveProviders() {
+  const providers = currentProviderInputs();
+  try {
+    await api("/api/settings", { method: "PUT", body: JSON.stringify({ providers }) });
+    providerMsg(`Saved ${providers.length} provider${providers.length === 1 ? "" : "s"}`, true);
+    await loadState();
+  } catch (err) {
+    providerMsg(err.message, false);
+  }
+}
+$("provider-save").onclick = saveProviders;
+
+document.addEventListener("change", (e) => {
+  if (e.target.closest && e.target.closest("#provider-rows")) saveProvidersSoon();
+});
+let providerTimer = null;
+function saveProvidersSoon() {
+  clearTimeout(providerTimer);
+  providerTimer = setTimeout(saveProviders, 600);
+}
+
+/* ---------------- Models Table ---------------- */
+let gatewayModels = [];
+
+function renderModelsProviderOptions() {
+  const sel = $("models-provider");
+  const names = (STATE.settings.providers || []).map((p) => p.name);
+  const prev = sel.value;
+  sel.innerHTML = names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  if (names.includes(prev)) sel.value = prev;
+  else sel.value = names[0] || "";
+  sel.onchange = loadModels;
+}
+
+async function loadModels() {
+  const provider = $("models-provider").value;
+  try {
+    const data = await api(`/api/gateway/models?provider=${encodeURIComponent(provider)}`);
+    gatewayModels = data.models || [];
+    $("models-msg").textContent = `${gatewayModels.length} models`;
+    $("models-msg").className = "feedback ok";
+  } catch (err) {
+    gatewayModels = (STATE.settings.exposed_models || []).map((id) => ({
+      id,
+      display_name: labelFor(id),
+      exposed: true,
+      provider,
+    }));
+    $("models-msg").textContent = `Provider unavailable: ${err.message}`;
+    $("models-msg").className = "feedback bad";
+  }
+  const overrides = STATE.settings.route_overrides || {};
+  const mp = STATE.settings.model_providers || {};
+  const names = (STATE.settings.providers || []).map((p) => p.name);
+  if (!gatewayModels.length) {
+    $("models").innerHTML = `<tr class="empty-row"><td colspan="4">No models returned by provider.</td></tr>`;
+    return;
+  }
+  $("models").innerHTML = gatewayModels.map((m) => {
+    const route = overrides[m.id] || "auto";
+    const prov = mp[m.id] || m.provider;
+    return `<tr>
+      <td><input type="checkbox" data-expose="${esc(m.id)}" ${m.exposed ? "checked" : ""}></td>
+      <td title="${esc(m.id)}"><b>${esc(m.display_name)}</b> <code style="margin-left:4px">${esc(m.id)}</code></td>
+      <td><select data-route="${esc(m.id)}">${["auto", "anthropic", "responses", "chat"].map((r) => `<option value="${r}" ${r === route ? "selected" : ""}>${r}</option>`).join("")}</select></td>
+      <td><select data-mprov="${esc(m.id)}">${names.map((n) => `<option value="${esc(n)}" ${n === prov ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></td>
+    </tr>`;
+  }).join("");
+}
+
+function currentProviderInputs() {
+  const providers = [];
+  document.querySelectorAll("#provider-rows .providerrow").forEach((row) => {
+    providers.push({
+      name: row.querySelector("[data-pname]").value,
+      url: row.querySelector("[data-purl]").value,
+      api_key: row.querySelector("[data-pkey]").value,
+    });
+  });
+  return providers;
+}
+
+$("models-save").onclick = async () => {
+  const exposed = [...document.querySelectorAll("[data-expose]")].filter((el) => el.checked).map((el) => el.dataset.expose);
+  const routes = {};
+  document.querySelectorAll("[data-route]").forEach((el) => { if (el.value !== "auto") routes[el.dataset.route] = el.value; });
+  const mprov = {};
+  document.querySelectorAll("[data-mprov]").forEach((el) => { mprov[el.dataset.mprov] = el.value; });
+  try {
+    await api("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({
+        exposed_models: exposed,
+        route_overrides: routes,
+        model_providers: mprov,
+        providers: currentProviderInputs(),
+      }),
+    });
+    $("models-msg").textContent = "Saved";
+    $("models-msg").className = "feedback ok";
+    await loadState();
+  } catch (err) {
+    $("models-msg").textContent = err.message;
+    $("models-msg").className = "feedback bad";
+  }
+};
+
+/* ---------------- One-Click Setup Actions ---------------- */
+async function claudeAction(action) {
+  try {
+    const body = action === "apply"
+      ? { method: "POST", body: JSON.stringify({ model_classes: claudeClassChoices() }), headers: { "content-type": "application/json" } }
+      : { method: "POST" };
+    await api(`/api/claude/${action}`, body);
+    $("claude-msg").textContent = action === "apply" ? "Applied \u2014 restart Claude Code" : "Restored \u2014 restart Claude Code";
+    $("claude-msg").className = "feedback ok";
+  } catch (err) {
+    $("claude-msg").textContent = err.message;
+    $("claude-msg").className = "feedback bad";
+  }
+  await loadState();
+}
+
+async function desktopAction(action) {
+  try {
+    await api(`/api/desktop/${action}`, { method: "POST" });
+    $("desktop-msg").textContent = action === "apply" ? "Applied \u2014 quit & relaunch Claude Desktop" : "Restored \u2014 quit & relaunch Claude Desktop";
+    $("desktop-msg").className = "feedback ok";
+  } catch (err) {
+    $("desktop-msg").textContent = err.message;
+    $("desktop-msg").className = "feedback bad";
+  }
+  await loadState();
+}
+
+$("apply").onclick = () => claudeAction("apply");
+$("restore").onclick = () => claudeAction("restore");
+$("desktop-apply").onclick = () => desktopAction("apply");
+$("desktop-restore").onclick = () => desktopAction("restore");
+
+/* ---------------- Schema-Rendered Forms ---------------- */
+function fieldHtml(entry, value, opts = {}) {
+  const id = `${entry.key}-field`;
+  if (entry.type === "bool") {
+    return `<div class="field">
+      <div class="checkbox-row">
+        <input type="checkbox" id="${id}" data-key="${entry.key}" ${value ? "checked" : ""}>
+        <div class="cb-copy">
+          <label for="${id}" style="cursor:pointer">${esc(entry.label || entry.key)}</label>
+          <div class="help">${esc(entry.help || "")}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+  let input;
+  if (entry.type === "choice") {
+    input = `<select id="${id}" data-key="${entry.key}">${entry.choices.map((c) =>
+      `<option value="${esc(c)}" ${c === value ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
+  } else if (entry.type === "int" || entry.type === "float") {
+    input = `<input type="number" step="any" id="${id}" data-key="${entry.key}" value="${value ?? ""}">`;
+  } else if (entry.key === "api_key") {
+    input = `<input type="password" id="${id}" data-key="${entry.key}" value="${esc(value ?? "")}"
+      placeholder="${value && value.api_key_set ? "(saved — leave blank to keep)" : "API key"}" autocomplete="off">`;
+  } else if (entry.key === "HEADROOM_PROXY_TOKEN") {
+    input = `<input type="password" id="${id}" data-key="${entry.key}" value=""
+      placeholder="${opts.tokenSet ? "(saved — leave blank to keep)" : "Optional shared secret"}" autocomplete="off">`;
+  } else {
+    input = `<input type="text" id="${id}" data-key="${entry.key}" value="${esc(value ?? "")}">`;
+  }
+  return `<div class="field">
+    <label for="${id}">${esc(entry.label || entry.key)}</label>
+    ${input}
+    <div class="help">${esc(entry.help || "")}</div>
+  </div>`;
+}
+
+function renderFormInto(containerId, schema, values, opts = {}) {
+  $(containerId).innerHTML = (schema || []).map((e) => fieldHtml(e, (values || {})[e.key], opts)).join("");
+}
+
+function readForm(containerId) {
+  const values = {};
+  document.querySelectorAll(`#${containerId} [data-key]`).forEach((el) => {
+    values[el.dataset.key] = el.type === "checkbox" ? el.checked : el.value;
+  });
+  return values;
+}
+
+/* ---------------- Features ---------------- */
+async function loadFeatures() {
+  const data = await api("/api/features");
+  renderFormInto("features-form", data.schema, data.values);
+}
+$("features-save").onclick = async () => {
+  try {
+    await api("/api/features", { method: "PUT", body: JSON.stringify({ values: readForm("features-form") }) });
+    $("features-msg").textContent = "Saved";
+    $("features-msg").className = "feedback ok";
+  } catch (err) {
+    $("features-msg").textContent = err.message;
+    $("features-msg").className = "feedback bad";
+  }
+};
+
+/* ---------------- Compression Tab ---------------- */
+const HEADROOM_ESSENTIAL = new Set([
+  "sidecar_enabled",
+  "token_budget",
+  "HEADROOM_MODE",
+  "HEADROOM_SAVINGS_PROFILE",
+  "HEADROOM_DISABLE_KOMPRESS",
+  "failure_policy",
+  "relay_usage",
+]);
+
+function hrTile(label, value, sub) {
+  return `<div class="tcard" style="padding:12px 14px"><div class="dim" style="font-size:11.5px">${esc(label)}</div>` +
+    `<div style="font-size:19px;font-weight:600;margin-top:2px">${esc(value)}</div>` +
+    (sub ? `<div class="dim" style="font-size:11px;margin-top:2px">${esc(sub)}</div>` : "") + `</div>`;
+}
+function hrUsd(v) {
+  const n = Number(v) || 0;
+  return "$" + (n < 0.01 && n !== 0 ? n.toPrecision(2) : n.toFixed(2));
+}
+function renderHeadroomUsage(data) {
+  const life = data.lifetime || {};
+  const reqs = life.requests || {};
+  const tok = life.tokens || {};
+  const cost = life.cost || {};
+  const cur = data.display_session || {};
+  const sessions = data.sessions || [];
+  const pct = tok.token_savings_percent != null ? `${Number(tok.token_savings_percent).toFixed(2)}% of input` : "";
+  const tiles = [
+    hrTile("Requests (lifetime)", fmt(reqs.total), `${fmt(reqs.cached)} cached · ${fmt(reqs.failed)} failed`),
+    hrTile("Tokens saved (lifetime)", shortNum(Number(tok.saved || 0)), pct),
+    hrTile("Compression savings", hrUsd(cost.compression_savings_usd), `list price ${hrUsd(cost.compression_savings_list_usd)}`),
+    hrTile("Cache savings", hrUsd(cost.cache_savings_usd), `${shortNum(Number(tok.input || 0))} input tokens`),
+    hrTile("Current session", fmt(cur.requests), cur.tokens_saved != null ? `${shortNum(Number(cur.tokens_saved))} tokens saved · ${cur.savings_percent ?? 0}%` : ""),
+  ].join("");
+  const rows = sessions.map((s) => `<tr>
+      <td>${esc(fmtWhen(s.started_at))}</td>
+      <td>${esc(fmtWhen(s.last_activity_at))}</td>
+      <td>${fmt(s.requests)}</td>
+      <td>${shortNum(s.total_tokens_saved)}</td>
+      <td>${s.savings_percent}%</td>
+      <td>${hrUsd(s.compression_savings_usd)}</td>
+      <td>${shortNum(s.cache_read_tokens)}</td>
+      <td>${hrUsd(s.cache_savings_usd)}</td>
+      <td>${hrUsd(s.total_input_cost_usd)}</td>
+      <td>${esc((s.models || []).join(", "))}</td>
+    </tr>`).join("");
+  const table = sessions.length
+    ? `<div class="tablescroll"><table><thead><tr><th>Started</th><th>Last activity</th><th>Requests</th><th>Tokens saved</th><th>Saved %</th><th>Compression $</th><th>Cache-read tokens</th><th>Cache $</th><th>Input $</th><th>Models</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : `<p class="dim" style="font-size:12.5px;margin:8px 0 0">No sessions in the selected window yet.</p>`;
+  $("headroom-usage-body").innerHTML =
+    `<div class="kpi-grid-secondary" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${tiles}</div>` +
+    `<h3 class="kpi-section-label" style="margin:16px 0 6px;font-size:12.5px">Sessions</h3>${table}`;
+}
+async function loadHeadroomUsage() {
+  const body = $("headroom-usage-body");
+  try {
+    renderHeadroomUsage(await api("/api/headroom/usage?range=7d"));
+  } catch (err) {
+    body.innerHTML = `<p class="bad" style="font-size:12.5px;margin:0">Headroom usage unavailable: ${esc(err.message)}. Is the sidecar running?</p>`;
+  }
+}
+
+async function loadCompressionSettings() {
+  loadHeadroomUsage();
+  const data = await api("/api/headroom");
+  const sidecar = data.sidecar || {};
+  $("sidecar-state").innerHTML =
+    `<span class="tag ${sidecar.running ? "ok" : "bad"}">${sidecar.running ? "Running" : "Stopped"}</span> ` +
+    `&middot; healthy: <span class="${sidecar.healthy ? "ok" : "bad"}"><b>${sidecar.healthy ? "yes" : "no"}</b></span> ` +
+    `&middot; endpoint <code>${esc(data.sidecar_url)}</code>`;
+  const schema = data.schema || [];
+  const formOpts = { tokenSet: !!data.proxy_token_set };
+  renderFormInto("headroom-basic", schema.filter((e) => HEADROOM_ESSENTIAL.has(e.key)), data.values, formOpts);
+  renderFormInto("headroom-advanced", schema.filter((e) => !HEADROOM_ESSENTIAL.has(e.key)), data.values, formOpts);
+}
+
+["sidecar-start", "sidecar-stop", "sidecar-restart"].forEach((id) => {
+  const action = id.replace("sidecar-", "");
+  $(id).onclick = async () => {
+    try {
+      await api(`/api/headroom/${action}`, { method: "POST" });
+      $("sidecar-msg").textContent = `${action} done`;
+      $("sidecar-msg").className = "feedback ok";
+    } catch (err) {
+      $("sidecar-msg").textContent = err.message;
+      $("sidecar-msg").className = "feedback bad";
+    }
+    loadCompressionSettings();
+  };
+});
+
+$("kompress-download").onclick = async () => {
+  try {
+    await api("/api/headroom/model", { method: "POST" });
+    $("sidecar-msg").textContent = "Kompress download started (sidecar restarts when warm)";
+    $("sidecar-msg").className = "feedback ok";
+  } catch (err) {
+    $("sidecar-msg").textContent = err.message;
+    $("sidecar-msg").className = "feedback bad";
+  }
+};
+
+$("headroom-save").onclick = async () => {
+  const values = { ...readForm("headroom-basic"), ...readForm("headroom-advanced") };
+  try {
+    await api("/api/headroom", { method: "PUT", body: JSON.stringify({ values }) });
+    $("headroom-msg").textContent = "Saved";
+    $("headroom-msg").className = "feedback ok";
+  } catch (err) {
+    $("headroom-msg").textContent = err.message;
+    $("headroom-msg").className = "feedback bad";
+  }
+  loadCompressionSettings();
+};
+
+/* ---------------- Green Metrics Tab ---------------- */
+const ESTIMATE_LABEL = {
+  idle: "not estimated",
+  running: "estimating\u2026",
+  paused: "paused \u2014 continue to resume",
+  failed: "failed \u2014 continue to retry",
+  done: "estimate ready",
+};
+
+async function loadGreenSettings() {
+  const data = await api("/api/green");
+  renderFormInto("green-form", data.schema, data.values);
+  $("settings-green-attribution").innerHTML = (data.attribution || []).map((a) => `<li>${esc(a)}</li>`).join("");
+  await renderGreenModels();
+}
+
+function gmInput(name, label, value, hint) {
+  return `<label>${esc(label)}<input type="number" step="any" data-gm="${name}" value="${value ?? ""}" placeholder="${hint ?? ""}"></label>`;
+}
+
+function greenModelCard(p, profiles) {
+  const dc = p.datacenter || {};
+  const est = p.estimate || { status: "idle" };
+  const params = p.params || {};
+  const elec = dc.electricity || {};
+  const open = est.status === "running" || est.status === "paused" || est.status === "failed" ? " open" : "";
+  const pct = est.sample_n ? Math.round(100 * (est.complete_n || 0) / est.sample_n) : 0;
+  const knownBadge = p.known
+    ? `<span class="tag ok" title="source: ${esc(p.params_source || "")}">params known (${esc(p.basis || "?")})</span>`
+    : `<span class="tag bad">no parameters known</span>`;
+  const stateChip = `<span class="muted" style="font-size:11.5px" data-est-state>&middot; ${esc(ESTIMATE_LABEL[est.status] || est.status)}</span>`;
+  const source = p.catalogue_match
+    ? `EcoLogits catalogue exact match${p.catalogue_warnings && p.catalogue_warnings.length ? " \u00b7 warnings: " + esc(p.catalogue_warnings.join(", ")) : ""}`
+    : (p.factor_row ? "bundled factor table" : "not in pinned catalogue");
+  const judgeOptions = profiles.filter((q) => q.exposed && q.model !== p.model).map((q) => q.model);
+  const judgeChoices = judgeOptions.length ? judgeOptions : [p.model];
+
+  const progress = (est.status === "running" || est.status === "paused" || est.status === "failed")
+    ? `<div class="progress" data-est-progress><div class="bar" style="width:${pct}%"></div></div>
+       <div class="muted" style="font-size:11.5px" data-est-step>${esc(est.step || "")} &middot; ${est.complete_n || 0}/${est.sample_n || 0} probes &middot; ${pct}%</div>
+       ${est.error ? `<div class="bad" style="font-size:11.5px;margin-top:3px">${esc(est.error)}</div>` : ""}`
+    : "";
+
+  const estimateControls = `
+    <details class="adv" data-estimate-box ${est.status !== "idle" ? "open" : ""}>
+      <summary>${p.known ? "Re-estimate / override parameters" : "Estimate these values (or enter manually above)"}</summary>
+      <div class="btnrow wrap" style="margin-top:10px">
+        <label>Judge model <select data-est-judge>${judgeChoices.map((m) => `<option value="${esc(m)}">${esc(labelFor(m))}</option>`).join("")}</select></label>
+        <label>Probes <input type="number" data-est-n min="14" max="140" step="7" value="28"></label>
+        <label>Seconds between calls <input type="number" data-est-pace min="0" max="60" step="0.2" value="3.2"></label>
+        <label>Max output tokens <input type="number" data-est-tokens min="64" max="32768" step="64" value="1024"></label>
+      </div>
+      <div class="btnrow">
+        ${est.status === "paused" || est.status === "failed"
+          ? '<button type="button" class="primary" data-est-continue>Continue</button>' : ""}
+        ${est.status === "running"
+          ? '<button type="button" data-est-stop>Stop</button>'
+          : '<button type="button" data-est-start>Start new run</button>'}
+        ${est.status === "done" ? `<button type="button" class="primary" data-est-apply>Apply estimate (${sig(est.effective_b)} B)</button>` : ""}
+        <span class="feedback" data-est-msg></span>
+      </div>
+      ${judgeChoices.length === 1 ? `<p class="dim" style="font-size:11.5px;margin:6px 0 0">Self-judged &mdash; expose another model to avoid a biased verdict.</p>` : ""}
+      ${est.status === "done" && est.warning ? `<p class="muted" style="font-size:11.5px;margin:6px 0 0">${esc(est.warning)} &middot; accuracy ${est.accuracy != null ? (est.accuracy * 100).toFixed(1) : "?"}%</p>` : ""}
+      ${progress}
+    </details>`;
+
+  const displayName = labelFor(p.model);
+  const aliasId = displayName !== p.model
+    ? `<code title="${esc(p.model)}">${esc(p.model)}</code>` : "";
+
+  return `<details class="card-inlist" data-gm-model="${esc(p.model)}"${open}>
+    <summary>
+      <b>${esc(displayName)}</b> ${aliasId} ${knownBadge} ${stateChip}
+      <span class="dim" style="font-size:11.5px;margin-left:auto">${esc(source)}</span>
+    </summary>
+    <div class="gm-grid">
+      ${gmInput("active_b", "Active parameters (B)", params.active_b)}
+      ${gmInput("total_b", "Total parameters (B)", params.total_b)}
+      ${gmInput("tps", "Average TPS", p.tps)}
+      ${gmInput("ttft", "Average TTFT (s)", p.ttft)}
+      ${gmInput("pue", "PUE", dc.pue, "region default")}
+      ${gmInput("wue_onsite", "WUE on-site (L/kWh)", dc.wue_onsite ? dc.wue_onsite : "", "0 = region only")}
+      <label>Location (country)<input type="text" data-gm="country" value="${esc(dc.country ?? "")}"></label>
+      ${gmInput("gwp", "GHG (kgCO2eq/kWh)", elec.gwp, "from region")}
+      ${gmInput("adpe", "Abiotic (kgSBeq/kWh)", elec.adpe, "from region")}
+      ${gmInput("pe", "Primary (MJ/kWh)", elec.pe, "from region")}
+      ${gmInput("wue", "Water (L/kWh)", elec.wue, "from region")}
+    </div>
+    <p class="dim" style="font-size:11.5px;margin:4px 0 0">Datacenter scenario: blank fields use the region settings / electricity dataset (${esc(dc.electricity_source || (p.factor_row ? "bundled table" : "region"))}).</p>
+    <div class="btnrow">
+      <button type="button" class="primary" data-gm-save>Save profile</button>
+      ${p.basis === "ikp_estimate" ? '<button type="button" data-gm-clear-params>Clear params</button>' : ""}
+      <span class="feedback" data-gm-msg></span>
+    </div>
+    ${estimateControls}
+  </details>`;
+}
+
+async function renderGreenModels() {
+  const data = await api("/api/green/models");
+  const profiles = data.models || [];
+  $("green-models-list").innerHTML =
+    profiles.map((p) => greenModelCard(p, profiles)).join("") || "<p class='muted' style='font-size:12.5px'>No exposed models configured yet.</p>";
+
+  document.querySelectorAll("[data-gm-model]").forEach((card) => {
+    const model = card.dataset.gmModel;
+    const readValue = (name) => {
+      const input = card.querySelector(`[data-gm="${name}"]`);
+      const raw = input.value.trim();
+      return raw === "" ? null : raw;
+    };
+    const msg = () => card.querySelector("[data-gm-msg]");
+
+    card.querySelector("[data-gm-save]").onclick = async () => {
+      try {
+        await api(`/api/green/models/${encodeURIComponent(model)}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            params: (readValue("active_b") || readValue("total_b"))
+              ? { active_b: readValue("active_b"), total_b: readValue("total_b") } : null,
+            tps: readValue("tps"),
+            ttft: readValue("ttft"),
+            pue: readValue("pue"),
+            wue_onsite: readValue("wue_onsite"),
+            country: card.querySelector('[data-gm="country"]').value.trim(),
+            electricity: (readValue("gwp") || readValue("adpe") || readValue("pe") || readValue("wue"))
+              ? { gwp: readValue("gwp"), adpe: readValue("adpe"), pe: readValue("pe"), wue: readValue("wue") } : null,
+          }),
+        });
+        msg().textContent = "Saved \u2014 affects future requests";
+        msg().className = "feedback ok";
+        await renderGreenModels();
+      } catch (err) {
+        msg().textContent = err.message;
+        msg().className = "feedback bad";
+      }
+      refreshDashboardIfVisible();
+    };
+
+    const clearBtn = card.querySelector("[data-gm-clear-params]");
+    if (clearBtn) {
+      clearBtn.onclick = async () => {
+        try {
+          await api(`/api/green/models/${encodeURIComponent(model)}/params`, { method: "PUT", body: "{}" });
+          msg().textContent = "Params cleared \u2014 table/catalogue apply again";
+          msg().className = "feedback ok";
+          await renderGreenModels();
+        } catch (err) {
+          msg().textContent = err.message;
+          msg().className = "feedback bad";
+        }
+      };
+    }
+
+    const estBox = card.querySelector("[data-estimate-box]");
+    if (!estBox) return;
+    const estMsg = () => card.querySelector("[data-est-msg]");
+    const estimateOpts = () => ({
+      judge: card.querySelector("[data-est-judge]").value,
+      sample_n: parseInt(card.querySelector("[data-est-n]").value, 10),
+      pace_s: parseFloat(card.querySelector("[data-est-pace]").value),
+      max_tokens: parseInt(card.querySelector("[data-est-tokens]").value, 10),
+    });
+
+    const startBtn = card.querySelector("[data-est-start]");
+    if (startBtn) {
+      startBtn.onclick = async () => {
+        try {
+          await api(`/api/green/models/${encodeURIComponent(model)}/estimate`, {
+            method: "POST",
+            body: JSON.stringify(estimateOpts()),
+          });
+          estMsg().textContent = "Estimation started";
+          estMsg().className = "feedback ok";
+          pollEstimate(model);
+        } catch (err) {
+          estMsg().textContent = err.message;
+          estMsg().className = "feedback bad";
+        }
+      };
+    }
+
+    const continueBtn = card.querySelector("[data-est-continue]");
+    if (continueBtn) {
+      continueBtn.onclick = async () => {
+        try {
+          await api(`/api/green/models/${encodeURIComponent(model)}/estimate/continue`, { method: "POST", body: "{}" });
+          estMsg().textContent = "Resuming from where it stopped";
+          estMsg().className = "feedback ok";
+          pollEstimate(model);
+        } catch (err) {
+          estMsg().textContent = err.message;
+          estMsg().className = "feedback bad";
+        }
+      };
+    }
+
+    const stopBtn = card.querySelector("[data-est-stop]");
+    if (stopBtn) {
+      stopBtn.onclick = async () => {
+        try {
+          await api(`/api/green/models/${encodeURIComponent(model)}/estimate/stop`, { method: "POST", body: "{}" });
+          estMsg().textContent = "Stopped \u2014 you can continue later; progress is kept";
+          estMsg().className = "feedback ok";
+          await renderGreenModels();
+        } catch (err) {
+          estMsg().textContent = err.message;
+          estMsg().className = "feedback bad";
+        }
+      };
+    }
+
+    const applyBtn = card.querySelector("[data-est-apply]");
+    if (applyBtn) {
+      applyBtn.onclick = async () => {
+        try {
+          await api(`/api/green/models/${encodeURIComponent(model)}/estimate/apply`, { method: "POST", body: "{}" });
+          estMsg().textContent = "Estimate applied as an explicit scenario";
+          estMsg().className = "feedback ok";
+          await renderGreenModels();
+        } catch (err) {
+          estMsg().textContent = err.message;
+          estMsg().className = "feedback bad";
+        }
+        refreshDashboardIfVisible();
+      };
+    }
+  });
+
+  profiles.filter((p) => p.estimate && (p.estimate.running || p.estimate.status === "running")).forEach((p) => pollEstimate(p.model));
+}
+
+function refreshDashboardIfVisible() {
+  if ($("view-dashboard").classList.contains("active")) loadDashboard();
+}
+
+const _estTimers = {};
+function pollEstimate(model) {
+  clearTimeout(_estTimers[model]);
+  _estTimers[model] = setTimeout(async () => {
+    let estimate;
+    try {
+      estimate = await api(`/api/green/models/${encodeURIComponent(model)}/estimate`);
+    } catch {
+      return;
+    }
+    const card = document.querySelector(`[data-gm-model="${CSS.escape(model)}"]`);
+    if (card) {
+      const pct = estimate.sample_n ? Math.round(100 * (estimate.complete_n || 0) / estimate.sample_n) : 0;
+      const bar = card.querySelector("[data-est-progress]");
+      if (bar) bar.innerHTML = `<div class="bar" style="width:${pct}%"></div>`;
+      const step = card.querySelector("[data-est-step]");
+      if (step) step.textContent = `${estimate.step || ""} \u00b7 ${estimate.complete_n || 0}/${estimate.sample_n || 0} probes \u00b7 ${pct}%`;
+      if (estimate.status === "running") {
+        pollEstimate(model);
+        return;
+      }
+    }
+    if (estimate.status && estimate.status !== "idle") await renderGreenModels();
+  }, 2000);
+}
+
+$("green-save").onclick = async () => {
+  try {
+    await api("/api/green", { method: "PUT", body: JSON.stringify({ values: readForm("green-form") }) });
+    $("green-msg").textContent = "Saved";
+    $("green-msg").className = "feedback ok";
+  } catch (err) {
+    $("green-msg").textContent = err.message;
+    $("green-msg").className = "feedback bad";
+  }
+};
+
+/* ---------------- Dashboard Data & Visualization ---------------- */
+const GREEN_UNIT_SERIES = {
+  gwp:     { key: "gwp_kgco2e_mean", mul: 1000, label: "g CO2e" },
+  energy:  { key: "energy_kwh_mean", mul: 1000, label: "Wh" },
+  water:   { key: "water_l",         mul: 1000, label: "mL water" },
+  primary: { key: "primary_mj",      mul: 1,    label: "kJ" },
+};
+const GREEN_PALETTE = ["#3fb950", "#58a6ff", "#e3a024", "#bc8cff", "#f778ba", "#79c0ff"];
+
+function greenUnitState() {
+  return GREEN_UNIT_SERIES[$("green-unit").value] || GREEN_UNIT_SERIES.gwp;
+}
+
+function humanUnits(v, base) {
+  if (v == null) return "\u2013";
+  const steps = {
+    Wh: [[1e-3, "mWh"], [1, "Wh"], [1e3, "kWh"]],
+    L: [[1e-3, "mL"], [1, "L"], [1e3, "kL"]],
+    g: [[1e-3, "mg"], [1, "g"], [1e3, "kg"]],
+    kg: [[1e-3, "g"], [1, "kg"], [1e3, "t"]],
+  };
+  const table = steps[base] || [[1, base]];
+  let chosen = table[table.length - 1];
+  for (const [f, u] of table) {
+    if (v >= f) chosen = [f, u];
+  }
+  const [f, u] = chosen;
+  const n = v / f;
+  return `${n >= 100 ? Math.round(n) : Number(n.toPrecision(3))} ${u}`;
+}
+
+function energyBars(rows) {
+  if (!rows || !rows.length) return "<p class='muted' style='font-size:12px'>No estimated requests yet.</p>";
+  const sorted = rows.slice().sort((a, b) =>
+    ((b.energy_kwh_mean || {}).mean ?? b.energy_kwh_mean ?? 0) - ((a.energy_kwh_mean || {}).mean ?? a.energy_kwh_mean ?? 0)
+  );
+  const means = sorted.map((m) => (m.energy_kwh_mean && typeof m.energy_kwh_mean === "object" ? m.energy_kwh_mean.mean : m.energy_kwh_mean) || 0);
+  const max = Math.max(...means, 1e-12);
+  return sorted.map((m) => {
+    const r = m.energy_kwh_mean && typeof m.energy_kwh_mean === "object" ? m.energy_kwh_mean : {};
+    const mean = r.mean != null ? r.mean : m.energy_kwh_mean;
+    const min = r.min != null ? r.min : mean;
+    const maxv = r.max != null ? r.max : mean;
+    const w = mean ? (mean / max) * 100 : 0;
+    const lo = mean ? Math.min(100, (min / max) * 100) : 0;
+    const hi = mean ? Math.min(100, (maxv / max) * 100) : 0;
+    const basis = m.model_basis && m.model_basis !== "estimated" && m.model_basis !== "exact"
+      ? ` <span class="tag warn" title="${esc(m.model_basis)}: weaker estimate">${esc(m.model_basis)}</span>` : "";
+    return `<div class="hbar">
+      <div class="row">
+        <span class="name" title="${esc(m.model)}">${esc(labelFor(m.model))}${basis}</span>
+        <span class="val">${mean != null ? humanUnits(mean * 1000, "Wh") : "\u2013"}</span>
+      </div>
+      <div class="track"><i class="fill" style="width:${w.toFixed(2)}%"></i><i class="whisk" style="left:${lo.toFixed(2)}%;width:${Math.max(0, hi - lo).toFixed(2)}%"></i></div>
+    </div>`;
+  }).join("");
+}
+
+function impactChart(rows, unit) {
+  const el = $("chart-green-req");
+  if (!rows || rows.length === 0) {
+    el.innerHTML = "<p class='muted' style='font-size:12px;padding:18px 0'>No estimated requests yet.</p>";
+    $("green-req-legend").innerHTML = "";
+    return;
+  }
+  const models = [...new Set(rows.map((r) => r.model))];
+  const colorOf = (model) => GREEN_PALETTE[models.indexOf(model) % GREEN_PALETTE.length];
+  const W = 560, H = 166, padL = 46, padR = 6, padT = 8, padB = 18;
+  const max = Math.max(...rows.map((r) => (r[unit.key] || 0) * unit.mul), 1e-12);
+  const barW = Math.max((W - padL - padR) / rows.length - 1, 2);
+  let svg = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="chart" preserveAspectRatio="none">`;
+  for (let i = 1; i <= 3; i++) {
+    const y = padT + (H - padT - padB) * (1 - i / 3.2);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="currentColor" stroke-opacity="0.08" stroke-width="1"/>`;
+    svg += `<text x="${padL - 6}" y="${y + 3.5}" fill="currentColor" fill-opacity="0.45" font-size="10" font-family="monospace" text-anchor="end">${shortNum(max * (i / 3.2))}</text>`;
+  }
+  rows.forEach((r, i) => {
+    const v = (r[unit.key] || 0) * unit.mul;
+    const h = (H - padT - padB) * (v / max);
+    const x = padL + i * ((W - padL - padR) / rows.length);
+    svg += `<rect x="${x}" y="${H - padB - Math.max(h, 0)}" width="${barW}" height="${Math.max(h, 0)}" rx="2" fill="${colorOf(r.model)}"><title>${esc(labelFor(r.model))}: ${sig(v)} ${unit.label}${r.legacy ? " (legacy factor)" : ""} \u00b7 ${esc(r.impact_status || "")}</title></rect>`;
+  });
+  svg += "</svg>";
+  el.innerHTML = svg;
+  $("green-req-legend").innerHTML = models.slice(0, 6).map((m) =>
+    `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:8px;height:8px;border-radius:2px;background:${colorOf(m)};display:inline-block"></i>${esc(labelFor(m))}</span>`
+  ).join(" ");
+}
+
+let cachedGreenPanel = null;
+
+async function loadDashboard() {
+  const [daily, totals, green, usage, sessions, greenSettings, coverage] = await Promise.all([
+    api("/api/usage/daily?days=14"),
+    api("/api/usage/totals"),
+    api("/api/green/panel"),
+    api("/api/usage?limit=12"),
+    api("/api/sessions"),
+    api("/api/green"),
+    api("/api/green/coverage").catch(() => null),
+  ]);
+  cachedGreenPanel = green;
+
+  const days = daily.days || [];
+  const t = totals || {};
+  const gt = green.totals || {};
+  const costSum = days.reduce((acc, d) => acc + (d.cost || 0), 0);
+
+  $("nav-req-count").textContent = fmt(t.requests);
+  $("nav-session-count").textContent = fmt((sessions.sessions || []).length);
+
+  const primaryChips = [
+    { label: "Requests", value: fmt(t.requests), sub: "proxied calls", cls: "" },
+    { label: "Tokens", value: shortNum(t.tokens_before || 0), sub: "before compression", cls: "blue" },
+    { label: "Tokens saved", value: fmt(t.tokens_saved), sub: "Headroom compression", cls: "accent" },
+    // Cost tile hidden until cost is computed from token prices (upstream rarely reports it).
+  ];
+  const secondaryChips = [
+    { label: "Energy", value: `${sig(gt.energy_kwh_mean ? gt.energy_kwh_mean * 1000 : 0)} Wh`, sub: `min ${sig(gt.energy_kwh_min ? gt.energy_kwh_min * 1000 : 0)} \u00b7 max ${sig(gt.energy_kwh_max ? gt.energy_kwh_max * 1000 : 0)} Wh`, cls: "green" },
+    { label: "Carbon", value: `${sig(gt.gwp_kgco2e_mean ? gt.gwp_kgco2e_mean * 1000 : 0)} g`, sub: "CO\u2082e mean", cls: "green" },
+    { label: "Water", value: `${sig(gt.water_l ? gt.water_l * 1000 : 0)} mL`, sub: "mean \u00b7 provenance below", cls: "green" },
+    { label: "Cache reads", value: fmt(t.cache_read_tokens), sub: "provider KV hits", cls: "blue" },
+    { label: "Fallbacks", value: fmt(t.fallbacks), sub: "compression bypasses", cls: "" },
+  ];
+
+  const renderChip = (c) =>
+    `<div class="chip ${c.cls}"><div class="label">${c.label}</div><div class="value">${c.value}</div>${c.sub ? `<div class="sub">${c.sub}</div>` : ""}</div>`;
+
+  $("chips").innerHTML =
+    `<div class="kpi-section-label">Traffic &amp; Savings</div>
+     <div class="kpi-grid-primary">${primaryChips.map(renderChip).join("")}</div>
+     <div class="kpi-section-label">Environmental Footprint &amp; Cache</div>
+     <div class="kpi-grid-secondary">${secondaryChips.map(renderChip).join("")}</div>`;
+
+  if (coverage) {
+    const reasons = Object.entries(coverage.without_reasons || {})
+      .map(([reason, n]) => `${n} \u00d7 ${reason}`).join(", ");
+    const note = `Environmental coverage: ${coverage.estimated}/${coverage.requests_total} requests.` +
+      (reasons ? ` ${coverage.without_estimate} without an estimate: ${reasons}. They are left out of every total, not counted as zero.` : "");
+    $("green-coverage").textContent = note;
+  } else {
+    $("green-coverage").textContent = "";
+  }
+
+  barChart("chart-tokens", days.map((d) => ({ label: d.day.slice(5), values: [d.input_tokens, d.output_tokens] })),
+    [{ color: "#58a6ff" }, { color: "#3fb950" }]);
+  barChart("chart-cost", days.map((d) => ({ label: d.day.slice(5), values: [d.cost || 0] })), [{ color: "#e3a024" }]);
+  barChart("chart-green", days.map((d) => ({
+    label: d.day.slice(5),
+    values: [Math.round((d.gwp_kgco2e_mean || 0) * 1000), Math.round((d.gwp_kgco2e_max || 0) * 1000)],
+  })), [{ color: "#3fb950" }, { color: "#1d4428" }]);
+  impactChart(green.recent || [], greenUnitState());
+
+  const tl = green.timeline || { bucket: "day", points: [] };
+  barChart("energy-time-chart", (tl.points || []).map((p) => ({
+    label: tl.bucket === "hour" ? (p.bucket || "").slice(11, 16) : (p.bucket || "").slice(5),
+    values: [Math.round((p.energy_kwh_mean || 0) * 1000), Math.round((p.energy_kwh_max || 0) * 1000)],
+  })), [{ color: "#3fb950" }, { color: "#1d4428" }]);
+
+  const pc = green.per_call || {};
+  $("green-per-call").innerHTML =
+    `${(tl.points || []).length} ${esc(tl.bucket)} bucket${(tl.points || []).length === 1 ? "" : "s"}` +
+    (pc.energy_kwh_mean != null ? ` &middot; ~${sig(pc.energy_kwh_mean * 1000)} Wh per request` : "") +
+    (pc.energy_kwh_per_1k_output != null ? ` &middot; ~${sig(pc.energy_kwh_per_1k_output * 1000)} Wh per 1k output tokens` : "");
+
+  $("green-energy-bars").innerHTML = energyBars(green.by_model || []);
+
+  $("green-methods").innerHTML = ((green.methods || []).map((m) =>
+    `<span class="tag ok">${esc(m.basis)}</span> ${fmt(m.requests)} request${m.requests === 1 ? "" : "s"}`).join(" ") || "<span class='muted'>No method records yet</span>") +
+    ` <span class="muted">&middot; estimates only; ranges are model bounds, not confidence intervals</span>`;
+
+  const usageRows = usage.rows || [];
+  $("usage-rows").innerHTML = usageRows.length
+    ? usageRows.map((r) => `<tr>
+        <td class="mono" style="font-size:11.5px">${fmtWhen(r.ts)}</td>
+        <td title="${esc(r.model)}"><b>${esc(labelFor(r.model))}</b></td>
+        <td><span class="tag">${esc(r.route)}</span></td>
+        <td class="num">${fmt(r.input_tokens)}</td>
+        <td class="num">${fmt(r.output_tokens)}</td>
+        <td class="num">${fmt(r.cache_read_tokens)}</td>
+        <td class="num ok">${fmt(r.tokens_saved)}</td>
+        <td class="num">${r.cost_reported ? esc(r.cost_reported) : "\u2013"}</td>
+        <td class="num">${fmt(r.duration_ms)}</td>
+        <td class="num">${sig(r.gwp_kgco2e_mean != null ? r.gwp_kgco2e_mean * 1000 : null)}</td>
+        <td class="num">${sig(r.water_l != null ? r.water_l * 1000 : null)}</td>
+        <td class="${r.impact_status === "estimated" || r.impact_status == null ? "ok" : "muted"}">${esc(r.impact_status || "\u2013")}</td>
+        <td class="num ${r.status < 400 ? "ok" : "bad"}"><b>${r.status}</b></td>
+      </tr>`).join("")
+    : `<tr class="empty-row"><td colspan="13">No requests logged yet. Send traffic through the proxy to populate telemetry.</td></tr>`;
+
+  const greenModels = green.by_model || [];
+  $("green-models").innerHTML = greenModels.length
+    ? greenModels.map((m) => {
+        const energyVal = m.energy_kwh_mean && typeof m.energy_kwh_mean === "object" ? m.energy_kwh_mean.mean : m.energy_kwh_mean;
+        return `<tr>
+          <td title="${esc(m.model)}"><b>${esc(labelFor(m.model))}</b></td>
+          <td><span class="tag">${esc(m.model_basis || "\u2013")}</span></td>
+          <td class="num">${fmt(m.requests)}</td>
+          <td class="num">${sig(energyVal != null ? energyVal * 1000 : null)}</td>
+          <td class="num">${sig(m.gwp_kgco2e_mean != null ? m.gwp_kgco2e_mean * 1000 : null)}</td>
+          <td class="num">${sig(m.water_l != null ? m.water_l * 1000 : null)}</td>
+        </tr>`;
+      }).join("")
+    : `<tr class="empty-row"><td colspan="6">No per-model energy estimates yet.</td></tr>`;
+
+  $("dashboard-green-attribution").innerHTML = (greenSettings.attribution || []).map((a) => `<li>${esc(a)}</li>`).join("");
+  if (greenSettings.electricity) {
+    $("green-impact-note").textContent = `Electricity factors: ${greenSettings.electricity.source} \u2014 GHG ${greenSettings.electricity.gwp} kgCO2e/kWh, water ${greenSettings.electricity.wue} L/kWh (region scenario).`;
+  }
+
+  const sessRows = (sessions.sessions || []).slice(0, 20);
+  $("sessions-rows").innerHTML = sessRows.length
+    ? sessRows.map((s) => `<tr class="clickable-row" data-open-session="${esc(s.key)}">
+        <td title="${esc(s.key)}"><code>${esc(shortSessionKey(s.key))}</code></td>
+        <td>${esc(s.session_source || "\u2013")}</td>
+        <td>${esc(s.run_label || "\u2013")}</td>
+        <td class="num">${fmt(s.requests)}</td>
+        <td class="num">${fmt(s.entries)}</td>
+        <td class="mono" style="font-size:11.5px">${fmtWhen(s.last_ts)}</td>
+      </tr>`).join("")
+    : `<tr class="empty-row"><td colspan="6">No active sessions recorded yet.</td></tr>`;
+
+  document.querySelectorAll("[data-open-session]").forEach((row) => {
+    row.onclick = () => {
+      const key = row.dataset.openSession;
+      show("trace");
+      loadTraceTimeline(key);
+    };
+  });
+}
+
+$("green-unit").onchange = async () => {
+  const green = cachedGreenPanel || await api("/api/green/panel");
+  impactChart(green.recent || [], greenUnitState());
+};
+
+$("green-export").onclick = () => {
+  window.location = "/api/usage/export.csv";
+};
+
+/* ============================================================
+   LIVE TRACE (DEEPSEEK HARNESS MULTI-LANE TRAJECTORY VIEW)
+   ============================================================ */
+const tq = (sel) => document.querySelector(sel);
+const trace = { sessions: [], session: null, timeline: null, step: null, detail: null, swimMode: "duration" };
+const TRACE_COLORS = {
+  request: "#58a6ff",
+  compression: "#bc8cff",
+  router: "#e3a024",
+  upstream: "#3fb950",
+  error: "#f85149",
+};
+
+function traceStageClass(stage) {
+  return TRACE_COLORS[stage] ? stage : "upstream";
+}
+
+function traceMs(v) {
+  if (v == null) return "\u2013";
+  return v >= 1000 ? (v / 1000).toFixed(2) + " s" : Math.round(v) + " ms";
+}
+
+// Per-call token counts as written by the ledger: {input, output, cache_read, cache_write}.
+function traceUsage(u) {
+  u = u || {};
+  const n = (v) => Number(v) || 0;
+  const t = { input: n(u.input), output: n(u.output), cache_read: n(u.cache_read), cache_write: n(u.cache_write) };
+  t.prompt = t.input + t.cache_read + t.cache_write;      // everything sent to the model
+  t.hit = t.prompt ? t.cache_read / t.prompt : null;      // share served from cache
+  t.any = t.input + t.output + t.cache_read + t.cache_write > 0;
+  return t;
+}
+function traceTokChips(u) {
+  const t = traceUsage(u);
+  if (!t.any) return "";
+  const c = (cls, label, v, tip) => `<span class="tok-chip ${cls}" title="${tip}">${label} <b>${fmt(v)}</b></span>`;
+  return `<span class="tok-chips">` +
+    c("in", "in", t.input, "Input tokens (uncached)") +
+    c("out", "out", t.output, "Output tokens") +
+    c("cr", "cache R", t.cache_read, "Cache read tokens") +
+    c("cw", "cache W", t.cache_write, "Cache write (creation) tokens") +
+    `</span>`;
+}
+
+function traceKv(rows) {
+  return `<dl class="kv-grid">` + rows.map(([k, v]) =>
+    `<dt>${esc(k)}</dt><dd>${v == null || v === "" ? "\u2013" : esc(v)}</dd>`
+  ).join("") + `</dl>`;
+}
+
+function traceDetailBlock(title, body, opts = {}) {
+  return `<details class="blk" data-tid="${esc(title)}" ${opts.open ? "open" : ""}>
+    <summary>${esc(title)}</summary>
+    <div class="body">${body}</div>
+  </details>`;
+}
+
+function traceBar(spans) {
+  const known = (spans || []).filter((s) => s.start_ms != null && s.end_ms != null);
+  if (!known.length) return "<p class='muted' style='font-size:11.5px;margin:0'>No span timings recorded for this step.</p>";
+  const horizon = Math.max(...known.map((s) => s.end_ms), 1);
+  const rows = known.map((s) => {
+    const lo = Math.max(0, Math.min(100, (s.start_ms / horizon) * 100));
+    const width = Math.max(1.2, Math.min(100 - lo, ((s.end_ms - s.start_ms) / horizon) * 100));
+    const color = TRACE_COLORS[traceStageClass(s.stage)] || "var(--blue)";
+    const dur = Math.max(0, s.end_ms - s.start_ms);
+    const title = `${s.stage}: ${Math.round(s.start_ms)} \u2192 ${Math.round(s.end_ms)} ms (${traceMs(dur)})`;
+    return `<div class="tracebar-row">
+      <span class="tracebar-label">${esc(s.stage)}</span>
+      <div class="tracebar-track"><i class="tracebar-fill" style="left:${lo.toFixed(2)}%;width:${width.toFixed(2)}%;background:${color}" title="${esc(title)}"></i></div>
+      <span class="tracebar-dur">${traceMs(dur)}</span>
+    </div>`;
+  }).join("");
+  return rows + `<div class="wf-legend">
+    <span class="l-request">request</span>
+    <span class="l-router">router</span>
+    <span class="l-compression">compression</span>
+    <span class="l-upstream">upstream</span>
+    <span class="l-error">error</span>
+  </div>`;
+}
+
+function renderSwimlanes(steps) {
+  const lanes = {
+    input: $("swim-lane-input"),
+    router: $("swim-lane-router"),
+    model: $("swim-lane-model"),
+    tools: $("swim-lane-tools"),
+  };
+  Object.values(lanes).forEach((el) => { el.innerHTML = ""; });
+
+  if (!steps || !steps.length) {
+    $("swimlane-summary").textContent = "Select a session to visualize turn spans across lanes.";
+    $("swimlane-horizon").textContent = "0 ms";
+    return;
+  }
+
+  let totalMs = 0;
+  const segments = steps.map((s, idx) => {
+    const dur = Math.max(Number(s.duration_ms) || 120, 40);
+    const start = totalMs;
+    totalMs += dur;
+    return { step: s, idx, start, dur };
+  });
+  const horizon = Math.max(totalMs, 1);
+
+  segments.forEach(({ step, idx, start, dur }) => {
+    const leftPct = (start / horizon) * 100;
+    const widthPct = Math.max(0.8, (dur / horizon) * 100);
+    const isSel = step.request_id === trace.step;
+    const isErr = step.status != null && step.status >= 400;
+
+    if (idx > 0) {
+      Object.values(lanes).forEach((lane) => {
+        lane.insertAdjacentHTML("beforeend", `<i class="swim-divider" style="left:${leftPct.toFixed(2)}%"></i>`);
+      });
+    }
+
+    // Input marker at turn start
+    lanes.input.insertAdjacentHTML(
+      "beforeend",
+      `<i class="swim-block lane-input ${isSel ? "sel" : ""}" data-swim-step="${esc(step.request_id)}" style="left:${leftPct.toFixed(2)}%;width:${Math.max(0.6, Math.min(widthPct * 0.14, 2.5)).toFixed(2)}%" title="Turn ${idx + 1} input"></i>`
+    );
+
+    // Router block if router decision exists
+    if (step.router) {
+      const rDur = Number(step.router.classify_latency_ms) || dur * 0.18;
+      const rW = Math.max(0.8, Math.min(widthPct * 0.35, (rDur / horizon) * 100));
+      lanes.router.insertAdjacentHTML(
+        "beforeend",
+        `<i class="swim-block lane-router ${isSel ? "sel" : ""}" data-swim-step="${esc(step.request_id)}" style="left:${(leftPct + widthPct * 0.08).toFixed(2)}%;width:${rW.toFixed(2)}%" title="Router \u2192 ${esc(step.router.final_tier || "\u2013")}"></i>`
+      );
+    }
+
+    // Model / Upstream execution block
+    const modelOffset = step.router ? widthPct * 0.25 : widthPct * 0.1;
+    const modelWidth = Math.max(1.0, widthPct - modelOffset);
+    lanes.model.insertAdjacentHTML(
+      "beforeend",
+      `<i class="swim-block ${isErr ? "lane-error" : "lane-model"} ${isSel ? "sel" : ""}" data-swim-step="${esc(step.request_id)}" style="left:${(leftPct + modelOffset).toFixed(2)}%;width:${modelWidth.toFixed(2)}%" title="${esc(labelFor(step.model_served || step.requested_model))} (${traceMs(step.duration_ms)})"></i>`
+    );
+
+    // Tools / Compression sidecar block
+    if (step.compression || (step.spans && step.spans.some((sp) => sp.stage === "compression" || sp.stage === "upstream"))) {
+      lanes.tools.insertAdjacentHTML(
+        "beforeend",
+        `<i class="swim-block lane-tools ${isSel ? "sel" : ""}" data-swim-step="${esc(step.request_id)}" style="left:${(leftPct + widthPct * 0.12).toFixed(2)}%;width:${Math.max(0.9, widthPct * 0.65).toFixed(2)}%" title="Sidecar / Upstream (${esc(step.route || "proxy")})"></i>`
+      );
+    }
+  });
+
+  $("swimlane-summary").textContent = `${steps.length} round trip${steps.length === 1 ? "" : "s"} \u00b7 ${trace.swimMode} view`;
+  $("swimlane-horizon").textContent = traceMs(horizon);
+
+  document.querySelectorAll("[data-swim-step]").forEach((blk) => {
+    blk.onclick = () => {
+      trace.step = blk.dataset.swimStep;
+      renderTraceSteps(loadTraceStepDetail);
+    };
+  });
+}
+
+function traceDetail(step) {
+  let html = traceKv([
+    ["when", fmtWhen(step.ts)],
+    ["timestamp", step.ts],
+    ["requested", step.requested_model],
+    ["served", step.model_served],
+    ["route", step.route],
+    ["status", step.status],
+    ["duration", traceMs(step.duration_ms)],
+    ["TTFT", traceMs(step.ttft_ms)],
+  ]);
+
+  const tu = traceUsage(step.usage);
+  html += traceDetailBlock("Token usage", traceKv([
+    ["input", fmt(tu.input)],
+    ["output", fmt(tu.output)],
+    ["cache read", fmt(tu.cache_read)],
+    ["cache write", fmt(tu.cache_write)],
+    ["total prompt", fmt(tu.prompt)],
+    ["cache hit", tu.hit == null ? null : (tu.hit * 100).toFixed(1) + "%"],
+  ]), { open: true });
+
+  html += `<div class="wf-box"><div class="wf-title">Span Waterfall</div>${traceBar(step.spans)}</div>`;
+
+  if (step.router) {
+    const probs = step.router.probabilities || {};
+    const probEntries = Object.entries(probs);
+    const probBars = probEntries.length
+      ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-subtle)">` +
+        probEntries.map(([tier, p]) => {
+          const pct = Math.round((Number(p) || 0) * 100);
+          return `<div class="probrow"><b>${esc(tier)}</b><div class="prob-track"><div class="prob-fill" style="width:${pct}%"></div></div><span class="mono" style="font-size:11px">${pct}%</span></div>`;
+        }).join("") + `</div>`
+      : "";
+
+    html += traceDetailBlock("Router decision", traceKv([
+      ["raw choice", step.router.raw_choice],
+      ["final tier", step.router.final_tier],
+      ["confidence", step.router.confidence],
+      ["classify ms", step.router.classify_latency_ms != null ? traceMs(step.router.classify_latency_ms) : null],
+      ["endpoint host", step.router.endpoint_host],
+      ["router model", step.router.router_model],
+      ["warmth", step.router.warmth_applied],
+      ["stickiness", step.router.stickiness_applied],
+    ]) + probBars, { open: true });
+  }
+
+  if (step.compression) {
+    html += traceDetailBlock("Compaction", traceKv([
+      ["tokens before", fmt(step.compression.tokens_before)],
+      ["tokens after", fmt(step.compression.tokens_after)],
+      ["tokens saved", fmt(step.compression.tokens_saved)],
+      ["mode", step.compression.mode],
+      ["roundtrip ms", traceMs(step.compression.roundtrip_ms)],
+      ["attempts", step.compression.attempts],
+      ["fallback", step.compression.fallback],
+    ]), { open: true });
+  }
+
+  return html;
+}
+
+async function loadTraceSessions() {
+  const pane = $("trace-sessions-pane");
+  const keepScroll = pane ? pane.scrollTop : 0;
+  let data;
+  try {
+    data = await api("/api/sessions");
+  } catch (err) {
+    tq("#trace-sessions").innerHTML = `<p class="muted" style="font-size:12px">Tracing unavailable: ${esc(err.message)}</p>`;
+    return;
+  }
+  const tsOf = (s) => {
+    const v = s.last_ts;
+    if (v == null) return 0;
+    const t = typeof v === "number" ? v * 1000 : new Date(v).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  };
+  trace.sessions = (data.sessions || []).slice().sort((a, b) => tsOf(b) - tsOf(a)); // newest first
+  tq("#trace-scount").textContent = `(${trace.sessions.length})`;
+  tq("#trace-sessions").innerHTML = trace.sessions.map((s) =>
+    `<div class="tcard ${s.key === trace.session ? "sel" : ""}" data-tkey="${esc(s.key)}" title="${esc(s.key)}">
+      <div class="top">
+        <span>${esc(shortSessionKey(s.key))}</span>
+        <span class="tag">${s.requests ?? 0} req</span>
+      </div>
+      <div class="meta">
+        <span>${esc(s.run_label || s.session_source || "proxy")}</span>
+        <span>${fmtWhen(s.last_ts)}</span>
+      </div>
+    </div>`
+  ).join("") || '<p class="muted" style="font-size:12px">No trace sessions yet.</p>';
+  if (pane) pane.scrollTop = keepScroll;
+  applyTraceFilter();
+}
+
+async function loadTraceTimeline(key) {
+  trace.session = key;
+  $("trace-active-title").textContent = shortSessionKey(key);
+  $("trace-active-title").title = key;
+  $("trace-session-id").textContent = `\u00b7 ${shortSessionKey(key)}`;
+
+  document.querySelectorAll("#trace-sessions .tcard").forEach((c) => {
+    c.classList.toggle("sel", c.dataset.tkey === key);
+  });
+
+  try {
+    trace.timeline = await api(`/api/sessions/${encodeURIComponent(key)}/timeline`);
+  } catch (err) {
+    trace.timeline = null;
+    tq("#trace-steps").innerHTML = `<p class="muted" style="padding:16px">Timeline unavailable: ${esc(err.message)}</p>`;
+    return;
+  }
+  renderTraceSteps(loadTraceStepDetail);
+}
+
+function renderTraceSteps(after) {
+  const t = trace.timeline;
+  if (!t) return;
+  const pane = $("trace-steps-pane");
+  const keepScroll = pane ? pane.scrollTop : 0;
+  const steps = t.steps || [];
+
+  $("trace-step-count").textContent = `${steps.length} step${steps.length === 1 ? "" : "s"}`;
+  const tot = steps.reduce((a, s) => {
+    const u = traceUsage(s.usage);
+    a.input += u.input; a.output += u.output; a.cache_read += u.cache_read; a.cache_write += u.cache_write;
+    return a;
+  }, { input: 0, output: 0, cache_read: 0, cache_write: 0 });
+  $("trace-session-meta").textContent = `${steps.length} round trip${steps.length === 1 ? "" : "s"}` +
+    (traceUsage(tot).any
+      ? ` · in ${fmt(tot.input)} · out ${fmt(tot.output)} · cache R ${fmt(tot.cache_read)} · W ${fmt(tot.cache_write)}`
+      : "");
+  renderSwimlanes(steps);
+
+  if (!steps.length) {
+    tq("#trace-steps").innerHTML = `<p class="muted" style="padding:16px">No round trips recorded in this session yet.</p>`;
+    return;
+  }
+
+  tq("#trace-steps").innerHTML = steps.map((s, i) => {
+    const isSel = s.request_id === trace.step;
+    const isErr = s.status != null && s.status >= 400;
+    const modelName = labelFor(s.model_served || s.requested_model || "\u2013");
+    const tier = (s.router || {}).final_tier;
+    const saved = (s.compression || {}).tokens_saved;
+
+    let badgeCls = "role-assistant";
+    let badgeText = "MODEL";
+    if (isErr) { badgeCls = "role-error"; badgeText = "ERROR"; }
+    else if (tier) { badgeCls = "role-router"; badgeText = "ROUTED"; }
+    else if (saved > 0) { badgeCls = "role-compress"; badgeText = "COMPACT"; }
+
+    const previewParts = [
+      `route: ${s.route || "auto"}`,
+      tier ? `tier: ${tier}` : null,
+      saved > 0 ? `saved: ${fmt(saved)} tok` : null,
+      s.ttft_ms != null ? `TTFT ${traceMs(s.ttft_ms)}` : null,
+    ].filter(Boolean).join(" \u00b7 ");
+
+    return `<div class="stream-row ${isSel ? "sel" : ""} ${isErr ? "has-error" : ""}" data-tstep="${esc(s.request_id)}">
+      <div class="stream-rail"><span class="stream-dot"></span></div>
+      <span class="role-badge ${badgeCls}">${badgeText}</span>
+      <div class="stream-summary">
+        <span class="stream-model" title="${esc(s.model_served || s.requested_model || "")}">#${i + 1} ${esc(modelName)}</span>
+        <span class="stream-arrow">&rarr;</span>
+        <span class="stream-preview">${esc(previewParts)}</span>
+      </div>
+      <div class="stream-metrics">
+        ${traceTokChips(s.usage)}
+        <span>${traceMs(s.duration_ms)}</span>
+        <span class="${isErr ? "bad" : "ok"}"><b>${s.status == null ? "\u2013" : s.status}</b></span>
+      </div>
+    </div>`;
+  }).join("");
+
+  if (pane) pane.scrollTop = keepScroll;
+  applyTraceFilter();
+  if (after) after();
+}
+
+async function loadTraceStepDetail() {
+  if (!trace.step || !trace.session) return;
+  try {
+    const detail = await api(`/api/trace/calls/${encodeURIComponent(trace.session)}/${encodeURIComponent(trace.step)}`);
+    trace.detail = detail;
+    tq("#trace-detail").innerHTML = traceDetail(detail);
+  } catch (err) {
+    tq("#trace-detail").innerHTML = `<p class="muted">Detail unavailable: ${esc(err.message)}</p>`;
+  }
+}
+
+tq("#trace-sessions").addEventListener("click", (e) => {
+  const card = e.target.closest(".tcard");
+  if (!card) return;
+  trace.step = null;
+  tq("#trace-detail").innerHTML = `<p class="muted">Select any round trip in the trajectory to inspect timings, router probabilities, and compression deltas.</p>`;
+  loadTraceTimeline(card.dataset.tkey);
+});
+
+tq("#trace-steps").addEventListener("click", (e) => {
+  const row = e.target.closest(".stream-row[data-tstep]");
+  if (!row) return;
+  trace.step = row.dataset.tstep;
+  document.querySelectorAll("#trace-steps .stream-row[data-tstep]").forEach((r) => r.classList.toggle("sel", r === row));
+  renderSwimlanes((trace.timeline && trace.timeline.steps) || []);
+  loadTraceStepDetail();
+});
+
+function applyTraceFilter() {
+  const q = $("trace-filter").value.trim().toLowerCase();
+  document.querySelectorAll("#trace-sessions .tcard").forEach((c) => {
+    c.hidden = !!(q && !c.textContent.toLowerCase().includes(q) && !(c.dataset.tkey || "").toLowerCase().includes(q));
+  });
+  document.querySelectorAll("#trace-steps .stream-row").forEach((r) => {
+    r.hidden = !!(q && !r.textContent.toLowerCase().includes(q));
+  });
+}
+tq("#trace-filter").addEventListener("input", applyTraceFilter);
+
+document.querySelectorAll("[data-swim-mode]").forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll("[data-swim-mode]").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    trace.swimMode = btn.dataset.swimMode;
+    renderSwimlanes((trace.timeline && trace.timeline.steps) || []);
+  };
+});
+
+$("trace-export-json").onclick = () => {
+  if (!trace.timeline && !trace.detail) return;
+  const payload = { session: trace.session, timeline: trace.timeline, selected_step: trace.detail };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ecogpt-trace-${(trace.session || "session").replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+/* Resizable trace columns (persisted in localStorage) */
+(function initTraceResizers() {
+  const body = document.querySelector(".harness-body");
+  if (!body) return;
+  const KEY = "ecogpt.trace.cols";
+  const DEFAULTS = { sessions: 240, inspector: 360 };
+  const MIN = 160, MAX_FRAC = 0.5;
+  let cols = { ...DEFAULTS };
+  try { Object.assign(cols, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (_) {}
+  const apply = () => {
+    body.style.setProperty("--col-sessions", cols.sessions + "px");
+    body.style.setProperty("--col-inspector", cols.inspector + "px");
+  };
+  apply();
+  const clamp = (v) => Math.max(MIN, Math.min(v, body.clientWidth * MAX_FRAC));
+  const wire = (id, name) => {
+    const h = document.getElementById(id);
+    h.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      h.setPointerCapture(e.pointerId);
+      h.classList.add("dragging");
+      document.body.classList.add("col-resizing");
+      const rect = body.getBoundingClientRect();
+      const move = (ev) => {
+        cols[name] = Math.round(clamp(name === "sessions" ? ev.clientX - rect.left : rect.right - ev.clientX));
+        apply();
+      };
+      const up = () => {
+        h.classList.remove("dragging");
+        document.body.classList.remove("col-resizing");
+        h.removeEventListener("pointermove", move);
+        h.removeEventListener("pointerup", up);
+        h.removeEventListener("pointercancel", up);
+        try { localStorage.setItem(KEY, JSON.stringify(cols)); } catch (_) {}
+      };
+      h.addEventListener("pointermove", move);
+      h.addEventListener("pointerup", up);
+      h.addEventListener("pointercancel", up);
+    });
+    h.addEventListener("dblclick", () => {
+      cols[name] = DEFAULTS[name];
+      apply();
+      try { localStorage.setItem(KEY, JSON.stringify(cols)); } catch (_) {}
+    });
+  };
+  wire("col-resizer-sessions", "sessions");
+  wire("col-resizer-inspector", "inspector");
+})();
+
+function traceTick() {
+  if (!tq("#view-trace").classList.contains("active")) return;
+  loadTraceSessions();
+  if (trace.session) loadTraceTimeline(trace.session);
+}
+
+/* Global Keyboard Shortcuts */
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+    e.preventDefault();
+    $("theme-toggle").click();
+    return;
+  }
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target.isContentEditable) return;
+  if (e.key === "/" && $("view-trace").classList.contains("active")) {
+    e.preventDefault();
+    $("trace-filter").focus();
+  }
+});
+
+/* Deep Link Support (#trace-session=<key>) */
+(function initTraceDeepLink() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.get("trace-session")) {
+    show("trace");
+    loadTraceTimeline(q.get("trace-session"));
+  }
+})();
+
+/* ============================================================
+   SYSTEM ONE ROUTER TAB
+   ============================================================ */
+let routerData = null;
+
+function routerschemaValues() {
+  return (routerData && routerData.values) || {};
+}
+
+function endpointSchema() {
+  return ((routerData && routerData.schema) || []).filter((e) => e.group !== "Warmth and stickiness");
+}
+
+function renderRouterState() {
+  const values = routerschemaValues();
+  const validity = (routerData && routerData.validity) || {};
+  if (validity.valid) {
+    $("router-state").innerHTML = `<span class="tag ok">Configured</span> &mdash; the auto model is offered when the router is enabled.`;
+  } else {
+    $("router-state").innerHTML = `<span class="tag bad">Incomplete</span> &mdash; ${esc((validity.problems || []).join("; "))}`;
+  }
+  $("router-auto-id").textContent = values.auto_model_id || "eco-auto";
+  $("router-egress").textContent = routerData && routerData.local_endpoint
+    ? "Endpoint is on this machine: prompt text stays local."
+    : "Endpoint is remote: classifying sends (post-compression) prompt text to the endpoint host.";
+}
+
+function renderDatalist() {
+  let host = $("router-tier-models");
+  if (!host) {
+    host = document.createElement("datalist");
+    host.id = "router-tier-models";
+    document.body.appendChild(host);
+  }
+  const exposed = (STATE && STATE.settings && STATE.settings.exposed_models) || [];
+  const ids = [...new Set([...exposed, ...(gatewayModels || []).map((m) => m.id)])];
+  host.innerHTML = ids.map((id) => `<option value="${esc(id)}"></option>`).join("");
+}
+
+function renderRouterTiers() {
+  const tiers = (routerData && routerData.tiers) || [];
+  $("router-tiers").innerHTML = tiers.map((t, i) => `<tr>
+    <td><input type="text" data-idx="${i}" data-field="id" value="${esc(t.id || "")}" aria-label="tier id"></td>
+    <td><textarea data-idx="${i}" data-field="description" rows="2">${esc(t.description || "")}</textarea></td>
+    <td><input type="text" data-idx="${i}" data-field="model" value="${esc(t.model || "")}" list="router-tier-models"></td>
+    <td style="text-align:center"><button type="button" class="danger sm" data-del="${i}" title="Remove tier">&times;</button></td>
+  </tr>`).join("");
+}
+
+async function loadRouter() {
+  try {
+    routerData = await api("/api/router");
+    renderRouterState();
+    renderDatalist();
+    renderRouterTiers();
+    const values = { ...routerschemaValues(), api_key: "" };
+    renderFormInto("router-endpoint-form", endpointSchema(), values);
+    renderFormInto("router-warmth-form", (routerData.schema || []).filter((e) => e.group === "Warmth and stickiness"), values);
+  } catch (err) {
+    $("router-msg").textContent = err.message;
+    $("router-msg").className = "feedback bad";
+  }
+}
+
+function setMsg(id, text, ok) {
+  const el = $(id);
+  el.textContent = text;
+  el.className = "feedback " + (ok ? "ok" : "bad");
+}
+
+$("router-save").onclick = async () => {
+  try {
+    const values = readForm("router-endpoint-form");
+    const body = { values };
+    if (routerData && Array.isArray(routerData.tiers)) body.tiers = routerData.tiers;
+    const result = await api("/api/router", { method: "PUT", body: JSON.stringify(body) });
+    const problems = (result.validity && result.validity.problems) || [];
+    setMsg("router-msg", problems.length ? `Saved with warnings: ${problems.join("; ")}` : "Saved", true);
+    routerData = await api("/api/router");
+    renderRouterState();
+    renderRouterTiers();
+  } catch (err) {
+    setMsg("router-msg", err.message, false);
+  }
+};
+
+$("router-warmth-save").onclick = async () => {
+  try {
+    await api("/api/router", { method: "PUT", body: JSON.stringify({ values: readForm("router-warmth-form") }) });
+    setMsg("router-warmth-msg", "Saved", true);
+  } catch (err) {
+    setMsg("router-warmth-msg", err.message, false);
+  }
+};
+
+$("router-tiers").addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.dataset.idx == null || !el.dataset.field || !routerData) return;
+  routerData.tiers[Number(el.dataset.idx)][el.dataset.field] = el.value;
+});
+
+$("router-tiers").addEventListener("click", (e) => {
+  if (e.target.dataset.del == null || !routerData) return;
+  if (routerData.tiers.length <= 2) {
+    setMsg("router-tiers-msg", "At least 2 tiers are required.", false);
+    return;
+  }
+  routerData.tiers.splice(Number(e.target.dataset.del), 1);
+  renderRouterTiers();
+});
+
+$("tier-add").onclick = () => {
+  if (!routerData) return;
+  if (routerData.tiers.length >= 26) {
+    setMsg("router-tiers-msg", "26 tiers is the System One option limit.", false);
+    return;
+  }
+  routerData.tiers.push({ id: `tier${routerData.tiers.length + 1}`, description: "", model: "" });
+  renderRouterTiers();
+};
+
+["preset-ollama", "preset-openrouter"].forEach((btn) => {
+  const id = btn.replace("preset-", "");
+  $(btn).onclick = () => {
+    const preset = routerData && routerData.presets && routerData.presets[id];
+    if (!preset) return;
+    Object.entries(preset).forEach(([key, value]) => {
+      const field = $(`${key}-field`);
+      if (field) field.value = value;
+    });
+    setMsg("router-msg", `Preset "${id}" filled \u2014 press Save router settings to keep it.`, true);
+  };
+});
+
+$("router-test").onclick = async () => {
+  setMsg("router-msg", "Classifying\u2026", true);
+  try {
+    const result = await api("/api/router/test", {
+      method: "POST",
+      body: JSON.stringify({ prompt: $("router-test-prompt").value }),
+    });
+    const d = result.decision || {};
+    const probs = d.probabilities || {};
+    const bars = Object.entries(probs).map(([tier, p]) => {
+      const pct = Math.round((p || 0) * 100);
+      return `<div class="probrow"><b>${esc(tier)}</b>
+        <div class="prob-track"><div class="prob-fill" style="width:${pct}%"></div></div>
+        <span class="mono" style="font-size:11px">${pct}%</span></div>`;
+    }).join("");
+    setMsg("router-msg", `Chose "${d.final_tier || d.raw_choice}" (confidence ${d.confidence ?? "?"}, reason ${d.routing_reason || "\u2013"})`, true);
+    const host = $("router-test-result");
+    host.innerHTML = bars || "<span class='muted' style='font-size:12px'>No probability breakdown returned.</span>";
+    host.style.display = "block";
+  } catch (err) {
+    setMsg("router-msg", err.message, false);
+  }
+};
+
+/* ---------------- Boot ---------------- */
+loadState()
+  .then(() => {
+    loadFeatures();
+    loadDashboard();
+    loadModels();
+    setInterval(() => {
+      if ($("view-dashboard").classList.contains("active")) loadDashboard();
+    }, 10000);
+    setInterval(traceTick, 3000);
+  })
+  .catch((err) => {
+    $("status-dot").classList.add("down");
+    $("status-title").textContent = "Proxy Unreachable";
+    $("status").innerHTML = `<span class="bad">${esc(err.message)}</span>`;
+  });
+</script>
+</body>
+</html>
