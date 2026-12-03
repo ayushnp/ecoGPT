@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "invalid_patch": [],
+  "changed_from_reference": false,
+  "acceptance": {
+    "exit_code": 0,
+    "output": ".                                                                        [100%]\n1 passed in 0.13s\n"
+  },
+  "regression": {
+    "exit_code": 0,
+    "output": "........................................................................ [ 10%]\n...............................................s........................ [ 20%]\n........................................................................ [ 31%]\n........................................................................ [ 41%]\n........................................................................ [ 51%]\n........................................................................ [ 62%]\n........................................................................ [ 72%]\n........................................................................ [ 82%]\n........................................................................ [ 93%]\n................................................                         [100%]\n=============================== warnings summary ===============================\ntests/test_more.py::ZipEqualTest::test_equal\ntests/test_more.py::ZipEqualTest::test_equal\ntests/test_more.py::ZipEqualTest::test_unequal_lists\ntests/test_more.py::ZipEqualTest::test_unequal_lists\ntests/test_more.py::ZipEqualTest::test_unequal_lists\ntests/test_more.py::SortTogetherTest::test_strict\ntests/test_more.py::SortTogetherTest::test_strict\ntests/test_more.py::SortTogetherTest::test_strict\n  /mnt/c/Users/M347225/MDAO Hackathon/mdao_hackathon/benchmarks/results/repo/20261125T084215Z-343a42/0/combined/more-itertools/evaluation-07/grading/repo/more_itertools/more.py:1875: DeprecationWarning: zip_equal will be removed in a future version of more-itertools. Use the builtin zip function with strict=True instead.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n695 passed, 1 skipped, 8 warnings in 11.46s\n"
+  }
+}

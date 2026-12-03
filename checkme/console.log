@@ -1,0 +1,16 @@
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│repo_task (1 sample): anthropic/gpt-6-luna                                                                            │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+max_connections: 1, dataset: (samples)                                                                                  
+                                                                                                                        
+total time:                      0:00:55                                                                                
+anthropic/gpt-6-luna             76,990 tokens [I: 2,275, CW: 22,841, CR: 51,306, O: 568]                               
+                                                                                                                        
+repository_correctness                                                                                                  
+accuracy                1.000                                                                                           
+                                                                                                                        
+Log:                                                                                                                    
+benchmarks/results/repo/20261125T084215Z-343a42/0/combined/more-itertools/evaluation-07/inspect/2026-11-25T10-56-30-00-0
+0_repo-task_5hQEQUtMNdhBSheM9P8nDh.eval                                                                                 
+                                                                                                                        
